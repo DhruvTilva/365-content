@@ -63,7 +63,17 @@ try {
   const texts = new Set();
   for (let i = 0; i < 5; i++) {
     await series.selectOption(String(i));
+    assert.equal(await page.getByLabel("Source URLs").count(), 0);
+    assert.doesNotMatch(
+      await preview.inputValue(),
+      /direct URL|publication date/i,
+    );
     texts.add(await preview.inputValue());
+    if (i === 1)
+      assert.match(
+        await preview.inputValue(),
+        /The Real Story[\s\S]*continuity note/,
+      );
   }
   assert.equal(texts.size, 5);
   await series.selectOption("0");
@@ -81,7 +91,7 @@ try {
   assert((await preview.inputValue()).includes("BSE settlement"));
   await click("Research prompt");
   await page.getByLabel("Research notes").fill(notes);
-  await click("Switch to The Hidden Story");
+  await click("Switch to The Real Story");
   assert.equal(await series.inputValue(), "1");
   assert.equal(
     await instructions.inputValue(),

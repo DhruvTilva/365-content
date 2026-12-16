@@ -4,9 +4,19 @@
 
 Save a public Instagram username and click **Refresh** to request the public profile preview. Studio saves the last successful preview locally. Opening the page reads the saved copy without contacting Instagram. **Change account** lets you replace or remove it. The preview can include up to six public videos. View counts cover only the videos that return visible numbers. Instagram can limit or disable embedding, and its public page format may change.
 
+## Shared folder
+
+1. Install [Google Drive for desktop](https://www.google.com/drive/download/) and sign in on each PC. Create one Terminal365 Reels folder and share it with teammates. Give contributors Editor access. If needed, add a shortcut to the shared folder in My Drive so it appears in File Explorer.
+2. In Studio open Library → Select Shared Folder. Browse or paste the local path, then choose Use folder. Each PC remembers its own path. A folder already synced by another service also works.
+3. By default new full-resolution MP4s, including review drafts, are copied when rendering finishes. Clear the checkbox for view-only use. The 540p previews, editable projects and previous exports stay local. Use Share existing reel for an older video.
+
+Your sync app transfers the files. Use Refresh in Shared folder after syncing. If the folder goes offline, reconnect and copy any missed exports manually. Disconnect forgets the folder without deleting files. No Studio OAuth client or Google Cloud project is needed.
+
 ## Local Library
 
-Library → Reels shows Studio exports, the cast demo and MP4 files placed directly in the project’s `reels/` folder. Use Refresh after adding or moving files. Local MP4s play and download without creating editable projects. Studio stores editable project details in `data/studio.db`. Open Unfinished to retry blocked jobs, edit saved drafts or recover a missing export. Keep the `data/` folder when moving Studio.
+Library → Reels shows the MP4 files currently in reels/. Refresh after adding or deleting a file. Restarting Studio preserves deletions. Newly rendered full-resolution reels are copied automatically. Previews and previous edits remain in Saved projects. Keep data/ when moving the studio to retain those edits. Unfinished lists projects missing an internal render or still in progress.
+
+Studio checks narration levels by scene before music is mixed in. It also validates the encoded audio format and duration. Library flags missing, short or very quiet soundtracks. Listen through each reel to verify words and timing before posting. For synthetic narration keep the disclosure in the post caption.
 
 ## Terminal365 branding
 Every new render ends with the Bull saying “Aur ab aap ho… kal se thode aur SMART!” This fixed 3.4-second performance plays after the story, even when story characters are off or a recording is uploaded. The existing 2.7-second homepage animation and chime follow. Use Preview outro on the Studio dashboard to hear the full 6.1-second ending. Select Auto or Paper for the light ending, or Midnight for the dark ending. Studio remembers your interface theme separately. Use Preview Terminal365 outro in a rendered project to jump to the ending.
@@ -31,17 +41,17 @@ Five review drafts, each with MP4, cover, SRT and Caption.txt, are in samples/Se
 The updated launcher installs additional speech models and CPU PyTorch locally on first use. Reserve several GB for the model, dependencies and caches. Network access is only needed for initial speech setup. If updating from an earlier version, close the old server before launching the new one.
 
 ## Daily use
-Double-click START-STUDIO.cmd and open http://127.0.0.1:3650 in Chrome or Edge. Keep the server running during generation. Use Library to preview existing exports. Every initial export is a review draft.
+Double-click START-STUDIO.cmd to open http://127.0.0.1:3650. The launcher reuses the current server or waits for active jobs to finish before replacing an older Studio server. Keep the server running during generation. Use Library to preview existing exports. Every initial export is a review draft.
 
-1. Choose a series. Supply market notes or sources for the daily and overlooked series. For Terminal365 Hacks, name the feature and select one or multiple PNG or JPG screenshots. Arrange the numbered steps with the arrows, then describe the actions in Reel instructions. Include an authentic source URL. In Scenes, select a demo shot to review or change its screenshot before rendering edits. For a historical story or mystery the topic can be left blank.
-2. Copy prompt sends a series-specific request to the clipboard. Paste the answer into Research notes. A historical report belongs in The Hidden Story. Market Wrap covers the selected trading session. Codex can search during its creative turn. Confirm original documents yourself.
+1. Choose a series. Paste your research directly into Research notes. Links and citation dates are optional. Supply research notes for the daily and overlooked series. For Terminal365 Hacks, name the feature and select one or multiple PNG or JPG screenshots. Arrange the numbered steps with the arrows, then describe the actions in Reel instructions. In Scenes, select a demo shot to review or change its screenshot before rendering edits. For a historical story or mystery the topic can be left blank.
+2. Copy prompt sends a series-specific request to the clipboard. For every series except Market Wrap, new narrated videos begin with the topic and what the viewer will learn. Ask for “Write all three parts” in Reel instructions for several videos, or name a single episode to cover just that one. Long generated scripts can split into numbered projects with their own introductions, evidence, captions and endings. The five-minute cap applies to each finished video. Use the Part buttons to review the set. Uploaded narration and edited scripts keep their original timing. Paste the answer into Research notes. For The Real Story, try “First salary, first trade” in Topic. The research prompt requests one episode up to five minutes including the ending, or all parts together for longer stories. Label fiction as a dramatization. Market Wrap covers the selected trading session. Codex can search during its creative turn. Confirm original documents yourself.
 3. Sign in to Codex in Settings. New Reels and reused briefs use Codex for script generation.
 4. Generate Reel. Resume interrupted tasks from the project. Timing follows generated speech. With one continuous uploaded voiceover, set scene seconds proportional to the spoken sections and inspect sync. Use the pronunciation dictionary in Settings for company and security names.
 5. Select a shot to seek or edit. Render edits saves all scene changes and clears approval. Regenerate with Codex only after saving. Review original evidence, listen through the entire video, check chart units and review all rights. Review changes require Save. Download MP4, cover and SRT. Upload manually only after approval. Enter metrics from Instagram yourself.
 
 ## Another Windows PC
 Use a current Windows x64 PC with Node.js 22.23+ (npm included), uv on PATH, curl.exe and Chrome or Edge. Extract the portable source zip into a writable folder. First launch needs internet for npm, a local Python 3.11 environment and speech assets. No GPU required. Internet and your own login are needed for Codex. Use the official Codex Windows executable on PATH or the VS Code Codex extension, then sign in with ChatGPT. If discovery fails set CODEX_BIN to its full executable path before starting. Disable automatic credit reload. Never add API keys.
-The portable zip excludes generated media, cached downloads, the database and logins. To create four sample projects on a fresh install stop the app, run node tools/pilots.mjs from its folder and restart. Existing pilots will not be overwritten by startup.
+The portable zip includes the bundled cast and dialogue demos. It excludes personal reels, cached downloads, the database and logins. To create four sample projects on a fresh install stop the app, run node tools/pilots.mjs from its folder and restart. Existing pilots will not be overwritten by startup.
 
 ### Manual setup in PowerShell
 ```

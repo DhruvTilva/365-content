@@ -1,4 +1,5 @@
 import Guide from "./Guide";
+import SharedFolder from "./SharedFolder";
 import { wrapScenes } from "../market-wrap.mjs";
 import Dashboard from "./Dashboard";
 import { screenshots } from "../screenshots.mjs";
@@ -657,7 +658,6 @@ function App() {
         instructions: "",
         date: today(),
         research: "",
-        sources: "",
         ...q,
         provider: "Codex",
         id: undefined,
@@ -817,6 +817,11 @@ function LocalPlayer({ reel, close }) {
         src={media(reel, "file")}
         onError={() => failed(true)}
       />
+      {reel.audioIssue && (
+        <p role="alert">
+          {reel.audioIssue}. Check the original before uploading.
+        </p>
+      )}
       {error && <p>Playback failed. Check the MP4 and refresh the Library.</p>}
       <div className="flex">
         <a href={media(reel, "file")} download={reel.topic + ".mp4"}>
@@ -827,6 +832,14 @@ function LocalPlayer({ reel, close }) {
   );
 }
 function ContentLibrary({ projects, open, create, refresh }) {
+  const [shared, showShared] = state(false);
+  const [saved, showSaved] = state(false);
+  const [folder, setFolder] = state<any>({
+    folder: "",
+    videos: [],
+    skipped: [],
+  });
+  const [choosing, choose] = state(false);
   const [q, Q] = state(""),
     [filter, S] = state("All"),
     [work, showWork] = state(false);
@@ -840,9 +853,17 @@ function ContentLibrary({ projects, open, create, refresh }) {
     let stale = false;
     setLoading(true);
     setNotice("");
-    Promise.all([api("library"), refresh()])
-      .then(([data]) => {
-        if (!stale) setDisk(data);
+    Promise.all([
+      api("library"),
+      refresh(),
+      api(shared ? "shared/videos" : "shared"),
+    ])
+      .then(([data, _, info]) => {
+        if (!stale) {
+          setDisk(data);
+          setFolder({ videos: [], skipped: [], ...info });
+          if (shared && !info.folder) showShared(false);
+        }
       })
       .catch(() => {
         if (!stale)
@@ -854,14 +875,18 @@ function ContentLibrary({ projects, open, create, refresh }) {
     return () => {
       stale = true;
     };
-  }, [revision]);
+  }, [revision, shared]);
   const pageSize = 12;
   const unfinished = projects.filter((p) => !p.output || p.missingVideo);
-  const reels = [
-    ...projects.filter((p) => p.output && !p.missingVideo),
-    ...disk.videos,
-  ];
-  const entries = work ? unfinished : reels;
+  const reels = disk.videos;
+  const completed = projects.filter((p) => p.output && !p.missingVideo);
+  const entries = shared
+    ? folder.videos
+    : work
+      ? unfinished
+      : saved
+        ? completed
+        : reels;
   const results = entries.filter(
     (p) =>
       [p.topic, p.label, p.plan?.angle, p.plan?.caption]
@@ -875,7 +900,9 @@ function ContentLibrary({ projects, open, create, refresh }) {
     Math.max(0, Math.ceil(results.length / pageSize) - 1),
   );
   const visible = results.slice(current * pageSize, (current + 1) * pageSize);
-  const switchList = (flag) => {
+  const switchList = (flag, remote = false, archive = false) => {
+    showSaved(archive);
+    showShared(remote);
     showWork(flag);
     S("All");
     jump(0);
@@ -894,10 +921,27 @@ function ContentLibrary({ projects, open, create, refresh }) {
         </Button>
       </section>
       <div className="library-modes">
-        <button aria-pressed={!work} onClick={() => switchList(false)}>
+        <button
+          aria-pressed={!shared && !work && !saved}
+          onClick={() => switchList(false)}
+        >
           Reels ({reels.length})
         </button>
-        <button aria-pressed={work} onClick={() => switchList(true)}>
+        <button
+          aria-pressed={shared}
+          onClick={() =>
+            folder.folder ? switchList(false, true) : choose(true)
+          }
+        >
+          {folder.folder ? "Shared folder" : "Select Shared Folder"}
+        </button>
+        <button
+          aria-pressed={saved}
+          onClick={() => switchList(false, false, true)}
+        >
+          Saved projects
+        </button>
+        <button aria-pressed={!shared && work} onClick={() => switchList(true)}>
           Unfinished ({unfinished.length})
         </button>
         <button disabled={loading} onClick={() => rescan(revision + 1)}>
@@ -905,126 +949,138 @@ function ContentLibrary({ projects, open, create, refresh }) {
           {loading ? "Checking…" : "Refresh"}
         </button>
       </div>
-      {!work && (
-        <p>
-          Add MP4s to <code>365-content/reels/</code> and click Refresh to see
-          them here.
-        </p>
-      )}
-      {notice && <p>{notice}</p>}
-      {!work && disk.skipped.length > 0 && (
-        <p>
-          Could not read {disk.skipped.join(", ")}. Check the files and refresh.
-        </p>
-      )}
-      <div className="flex">
-        <Search />
-        <input
-          placeholder="Search titles, series, captions"
-          value={q}
-          onChange={(e) => {
-            Q(e.target.value);
-            jump(0);
-          }}
-        />
-        <select
-          aria-label="Filter by status"
-          value={filter}
-          onChange={(e) => {
-            S(e.target.value);
-            jump(0);
-          }}
-        >
-          {["All", ...new Set<string>(entries.map((p) => p.status))].map(
-            (x) => (
-              <option key={x}>{x}</option>
-            ),
-          )}
-        </select>
-      </div>
-      {work ? (
-        visible.map((p) => (
-          <button
-            className="unfinished-project"
-            key={p.id}
-            onClick={() => open(p)}
-          >
-            <div>
-              <strong>{p.topic || p.plan?.angle || p.label}</strong>
-              <span>
-                {p.date} ·{" "}
-                {p.missingVideo
-                  ? "Video file missing · Render again"
-                  : p.status === "Blocked"
-                    ? "Generation stopped · Open to review or retry"
-                    : p.status}
-              </span>
-            </div>
-            <small>{p.missingVideo ? "Missing file" : p.status}</small>
-            <ArrowUpRight />
-          </button>
-        ))
-      ) : (
-        <div className="cards">
-          {visible.map((p) => (
-            <button
-              className="card"
-              key={p.id}
-              onClick={() => (p.local ? play(p) : open(p))}
-            >
-              <div className="poster">
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  src={media(p) + "?thumb=1"}
-                  onError={(e) => {
-                    e.currentTarget.hidden = true;
-                  }}
-                  alt=""
-                />
-                <Play />
-                <em>{p.status}</em>
-                <time>{clockLabel(p.output.duration)}</time>
-              </div>
-              <small>{p.label}</small>
-              <strong>{p.topic || p.plan?.angle || "Untitled"}</strong>
-              <span>
-                {p.pilot ? "Pilot · " : ""}
-                {p.date}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {results.length > pageSize && (
+      <SharedFolder
+        api={api}
+        info={folder}
+        reels={reels.filter((p) => !p.audioIssue)}
+        visible={shared}
+        choosing={choosing}
+        choose={choose}
+        changed={(connected) => {
+          switchList(false, connected);
+          rescan((r) => r + 1);
+        }}
+      />
+      <>
+        {notice && <p>{notice}</p>}
+        {!saved && !work && (shared ? folder : disk).skipped.length > 0 && (
+          <p>
+            Could not read {(shared ? folder : disk).skipped.join(", ")}. Check
+            the files and refresh.
+          </p>
+        )}
         <div className="flex">
-          <Button disabled={!current} onClick={() => jump(current - 1)}>
-            Previous
-          </Button>
-          <span>
-            Page {current + 1} of {Math.ceil(results.length / pageSize)}
-          </span>
-          <Button
-            disabled={(current + 1) * pageSize >= results.length}
-            onClick={() => jump(current + 1)}
+          <Search />
+          <input
+            placeholder="Search titles, series, captions"
+            value={q}
+            onChange={(e) => {
+              Q(e.target.value);
+              jump(0);
+            }}
+          />
+          <select
+            aria-label="Filter by status"
+            value={filter}
+            onChange={(e) => {
+              S(e.target.value);
+              jump(0);
+            }}
           >
-            Next
-          </Button>
+            {["All", ...new Set<string>(entries.map((p) => p.status))].map(
+              (x) => (
+                <option key={x}>{x}</option>
+              ),
+            )}
+          </select>
         </div>
-      )}
-      {!loading && !results.length && (
-        <p>
-          {q || filter !== "All"
-            ? "No matches. Try a different search or filter."
-            : work
-              ? "No unfinished projects."
-              : "No finished Reels here yet."}
-        </p>
-      )}
+        {work ? (
+          visible.map((p) => (
+            <button
+              className="unfinished-project"
+              key={p.id}
+              onClick={() => open(p)}
+            >
+              <div>
+                <strong>{p.topic || p.plan?.angle || p.label}</strong>
+                <span>
+                  {p.date} ·{" "}
+                  {p.missingVideo
+                    ? "Video file missing · Render again"
+                    : p.status === "Blocked"
+                      ? "Generation stopped · Open to review or retry"
+                      : p.status}
+                </span>
+              </div>
+              <small>{p.missingVideo ? "Missing file" : p.status}</small>
+              <ArrowUpRight />
+            </button>
+          ))
+        ) : (
+          <div className="cards">
+            {visible.map((p) => (
+              <button
+                className="card"
+                key={p.id}
+                onClick={() => (p.local ? play(p) : open(p))}
+              >
+                <div className="poster">
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={media(p) + "?thumb=1"}
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
+                    alt=""
+                  />
+                  <Play />
+                  <em>{p.status}</em>
+                  <time>{clockLabel(p.output.duration)}</time>
+                </div>
+                <small>{p.label}</small>
+                <strong>{p.topic || p.plan?.angle || "Untitled"}</strong>
+                <span>
+                  {p.pilot ? "Pilot · " : ""}
+                  {p.date}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {results.length > pageSize && (
+          <div className="flex">
+            <Button disabled={!current} onClick={() => jump(current - 1)}>
+              Previous
+            </Button>
+            <span>
+              Page {current + 1} of {Math.ceil(results.length / pageSize)}
+            </span>
+            <Button
+              disabled={(current + 1) * pageSize >= results.length}
+              onClick={() => jump(current + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        )}
+        {!loading && !results.length && (
+          <p>
+            {q || filter !== "All"
+              ? "No matches. Try a different search or filter."
+              : work
+                ? "No unfinished projects."
+                : "No finished Reels here yet."}
+          </p>
+        )}
+      </>
     </>
   );
 }
-function Create({ v, set, projects, update, action, copy, pending }) {
+const restartStudio =
+  "Double-click START-STUDIO.cmd to update the running Studio server. It will wait for active jobs to finish.";
+
+function Create({ db, v, set, projects, update, action, copy, pending }) {
   const [expanded, expand] = state(false);
   const field = { v, set };
   const pictures: string[] = screenshots(v);
@@ -1092,17 +1148,16 @@ function Create({ v, set, projects, update, action, copy, pending }) {
   const guide = guides[v.series];
   const prompt = research(v);
   const words = v.research.trim().split(/\s+/).filter(Boolean).length;
-  const links = new Set(
-    (v.research + " " + v.sources).match(/https?:\/\/[^\s)\]]+/g) ?? [],
-  ).size;
   const mismatch = historicalMismatch(v);
-  const needEvidence = [0, 4].includes(v.series) && !words && !v.sources.trim();
+  const needEvidence = [0, 4].includes(v.series) && !words;
   const needFeature = v.series === 2 && (!v.topic.trim() || !pictures.length);
-  const missing = needFeature
-    ? "Add the feature name and screenshot."
-    : needEvidence
-      ? "Add research notes or a source link for this series."
-      : "";
+  const missing = !db.studioVersion
+    ? restartStudio
+    : needFeature
+      ? "Add the feature name and screenshot."
+      : needEvidence
+        ? "Add research notes for this series."
+        : "";
   return (
     <div className="create-page">
       <div className="title">
@@ -1157,6 +1212,8 @@ function Create({ v, set, projects, update, action, copy, pending }) {
             />
             <div className="angle">
               <Lightbulb /> {guide.focus}
+              {v.series === 1 &&
+                " Up to five minutes stays one episode. Longer stories return all parts together."}
             </div>
             <Field
               {...field}
@@ -1231,13 +1288,15 @@ function Create({ v, set, projects, update, action, copy, pending }) {
               rows={6}
               placeholder={
                 v.series === 0
-                  ? "Paste the day’s developments and sources. Studio will prioritise material news and skip routine index recaps."
-                  : "Paste a short brief or a full report. The writer will pick one angle, check the evidence and keep the caveats that matter."
+                  ? "Paste the day’s developments. Studio will prioritise material news and skip routine index recaps."
+                  : v.series === 1
+                    ? "Paste the scene and continuity note. Include any earlier choices the characters need to remember."
+                    : "Paste a short brief or a full report. The writer will pick one angle, check the evidence and keep the caveats that matter."
               }
             />
             {words > 0 && (
               <div className="notes-info" aria-live="polite">
-                {words.toLocaleString("en-IN")} words · {links} unique links
+                {words.toLocaleString("en-IN")} words
                 {words > 600 && " · Long report received"}
               </div>
             )}
@@ -1245,22 +1304,14 @@ function Create({ v, set, projects, update, action, copy, pending }) {
               <div className="mismatch">
                 <strong>These notes look historical.</strong>
                 <p>
-                  Market Wrap covers {v.date}. For a past event, keep these
-                  notes and change series.
+                  Market Wrap covers {v.date}. To explore how a past event
+                  affected a young investor, keep these notes and switch series.
                 </p>
                 <Button onClick={() => set({ ...v, series: 1 })}>
-                  Switch to The Hidden Story <ArrowRight />
+                  Switch to {series[1]} <ArrowRight />
                 </Button>
               </div>
             )}
-            <Field
-              {...field}
-              k="sources"
-              label="Source URLs"
-              area
-              rows={2}
-              placeholder="One link per line. Links already in the notes are fine."
-            />
             <details
               open={v.series === 2 || Boolean(v.audio || pictures.length)}
             >
@@ -1341,7 +1392,9 @@ function Create({ v, set, projects, update, action, copy, pending }) {
             <p>
               {v.audio
                 ? "Your recording sets the timing."
-                : "The script sets the length. Each shot follows the spoken line."}{" "}
+                : v.series !== 0
+                  ? "Each video opens with the topic and what you’ll learn. Long scripts can become numbered videos, each up to five minutes."
+                  : "The script sets the length. Each shot follows the spoken line."}{" "}
               The maximum includes the {endingFrames / 30}-second Bull and logo
               ending.
             </p>
@@ -1590,11 +1643,11 @@ function Settings({ db, action, update }) {
 function projectError(error: string) {
   if (error.startsWith("Codex unavailable"))
     return "Codex was unavailable. Check your sign-in in Settings before retrying.";
-  if (/^claims\.\d+\.event Too big/.test(error))
-    return "The generated event date was too long. Retry to generate a shorter date.";
+  if (/claims\.\d+\.(url|published|event)\b/.test(error))
+    return "An earlier attempt stopped during a citation check. Choose Retry / resume to use your research notes. No links are required.";
   return error;
 }
-function Editor({ p, create, update, action, pending, copy, db }) {
+function Editor({ p, open, create, update, action, pending, copy, db }) {
   const [v, V] = state(voiceForm(p)),
     [plan, S] = state(p.plan),
     [i, I] = state(0),
@@ -1630,6 +1683,19 @@ function Editor({ p, create, update, action, pending, copy, db }) {
         </div>
         <Button onClick={() => create(p.series, p)}>Reuse brief</Button>
       </div>
+      {p.partIds && (
+        <div className="prompt-tools">
+          {p.partIds.map((id, i) => (
+            <Button
+              key={id}
+              disabled={id === p.id}
+              onClick={() => open({ id })}
+            >
+              Part {i + 1}
+            </Button>
+          ))}
+        </div>
+      )}
       {db.busy === p.id ? (
         <section>
           <h2>{p.stage}</h2>
@@ -1654,10 +1720,13 @@ function Editor({ p, create, update, action, pending, copy, db }) {
               scenes.
             </p>
           )}
+          {p.batchWarning && <p className="alert">{p.batchWarning}</p>}
           {p.error && (
             <section className="alert">
-              {projectError(p.error)}{" "}
-              <Button onClick={act("resume")}>Retry / resume</Button>
+              {db.studioVersion ? projectError(p.error) : restartStudio}{" "}
+              {db.studioVersion && (
+                <Button onClick={act("resume")}>Retry / resume</Button>
+              )}
             </section>
           )}
           {!plan ? (
@@ -2097,13 +2166,16 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                     {plan.claims.map((c, j) => (
                       <article key={j}>
                         <small>
-                          {c.type} / {c.event}
+                          {c.type}
+                          {c.event && " / " + c.event}
                         </small>
                         <h3>{c.text}</h3>
                         <p>{c.evidence}</p>
-                        <a target="_blank" rel="noreferrer" href={c.url}>
-                          Open source · {c.published} ↗
-                        </a>
+                        {c.url ? (
+                          <a target="_blank" rel="noreferrer" href={c.url}>
+                            Open source{c.published && " · " + c.published} ↗
+                          </a>
+                        ) : null}
                         <p>{c.limits}</p>
                         <CheckBox
                           value={checked.includes(j)}
@@ -2115,7 +2187,9 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                             )
                           }
                         >
-                          I checked the original evidence and calculations
+                          {c.type === "hypothetical"
+                            ? "I checked the assumptions and calculations"
+                            : "I checked the evidence and calculations"}
                         </CheckBox>
                       </article>
                     ))}

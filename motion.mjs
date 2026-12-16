@@ -151,22 +151,6 @@ export async function stage(p, s, i, w) {
     c.translate(-cx, -965);
     if (cast) {
       castPanel(c, p, s, i, cover, t, seconds, open, type, round, peak);
-    } else if (i === 0 && s.kind === "dial" && p.series === 1) {
-      c.save();
-      c.translate(cx, 963);
-      c.rotate(-0.055 + 0.06 * t);
-      box(-395, -315, 790, 630, "#ede8d8");
-      for (let j = 0; j < 11; j++)
-        box(-355, -260 + j * 47, 645 + (j % 3) * 26, 10, "#23272533");
-      box(-394, -136, 788, 266, "#ede8d8");
-      line(-356, -136, 356, -136, "#222831", 5);
-      type("THE ARCHIVE    /    INDIA", -355, -76, 33, "#354351");
-      type(s.hero, -360, 84, 168, "#142022", 719, "Display");
-      line(-356, 130, 356, 130, "#222831", 5);
-      c.rotate(-0.11);
-      box(85, 200, 310 * ease(t * 3), 70, "#b0392c");
-      type("ARCHIVE", 110, 250, 34, "#fff", 260);
-      c.restore();
     } else if (i === 0 && s.kind === "dial" && p.series === 3) {
       for (let j of [-1, 1]) {
         let x = cx + j * (36 + 151 * b),

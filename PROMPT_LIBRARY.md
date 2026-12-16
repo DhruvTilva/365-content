@@ -1,11 +1,13 @@
 # Research and script prompts
 
-The Create page and research API share the prompts in `research.mjs`. Market Wrap asks for every material, supported development in the session. Each story explains the change and its practical effect in everyday Hinglish. A short, light comparison can help clear up a misconception. Evidence shows any stories the writer reports leaving out and why. The other series ask for one takeaway, up to three supporting facts, why they matter, any essential caveat and traceable sources. It does not set a video length.
+Each narrated video outside Market Wrap opens with the subject and a clear reason to watch. The host invites viewers in with “Chaliye, aaj…” over the first headline. Before any teaser or sign-off, the host answers that question and explains one concrete lesson aloud. For a connected set, request all parts in Reel instructions. Studio can also split a newly generated script after measuring its narration. Each part needs its own opening, evidence, payoff and caption.
+
+The Create page and research API share the prompts in `research.mjs`. Market Wrap asks for every material, supported development in the session. Each story explains the change and its practical effect in everyday Hinglish. A short, light comparison can help clear up a misconception. Evidence shows any stories the writer reports leaving out and why. The Real Story asks for a Hinglish scene about a young investor, a continuity note for episodic stories and separate fact-check notes. The remaining three series ask for one takeaway, up to three supporting facts, why they matter, and any essential caveat. Research notes are enough for all five series. Links and citation dates are optional. It does not set a video length.
 
 | Series | Editorial question |
 | --- | --- |
 | Market Wrap | What changed for Indian businesses today, and who is affected? |
-| The Hidden Story | Which decision changed the outcome, and did any later ruling change the story? |
+| The Real Story | What did the young investor risk, and how did that experience change their next choice? |
 | Terminal365 Hacks | Which visible steps solve the user’s problem? |
 | Market Mysteries | What simple worked example resolves the misconception? |
 | What Nobody Noticed | Does the surprise survive a fair comparison? |

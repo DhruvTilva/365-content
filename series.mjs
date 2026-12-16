@@ -7,7 +7,7 @@ import {
 export { casts } from "./cast.mjs";
 export const series = [
   "Market Wrap",
-  "The Hidden Story",
+  "The Real Story",
   "Terminal365 Hacks",
   "Market Mysteries",
   "What Nobody Noticed",
@@ -34,7 +34,7 @@ export const delivery = [
     Female: ["F3", 1.01],
     Male: ["M5", 1.06],
     pause: 0.22,
-    tone: "Warm and reflective. Pause before the turning point.",
+    tone: "Warm, like talking to a close friend. Pause before a hard choice.",
     sample: "आज तो एक क्लिक में शेयर खरीद लेते हैं। तब एक फ़ोन करना पड़ता था।",
   },
   {
@@ -119,7 +119,7 @@ export const dialogue = (p) =>
   (p.characters === "Off" || supportFor(p) !== "Off") &&
   genders.includes(p.voice) &&
   (p.format === "Dialogue" ||
-    ((p.format ?? "Auto") === "Auto" && p.series === 3));
+    ((p.format ?? "Auto") === "Auto" && [1, 3].includes(p.series)));
 export const guestLine = (p, s) =>
   dialogue(p) &&
   (s.speaker === "Guest" ||
@@ -174,7 +174,8 @@ export function actorFor(p, s) {
     return s.character;
   if (!guest || !(guestLine(p, s) || s.speaker === "Guest")) return host;
   const specialist =
-    p.series !== 2 && topicHost([s.title, s.caption, s.speech].join(" "));
+    ![1, 2].includes(p.series) &&
+    topicHost([s.title, s.caption, s.speech].join(" "));
   return specialist && specialist !== host && permitted(specialist)
     ? specialist
     : guest;

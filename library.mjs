@@ -13,14 +13,67 @@ export function localVideo(file, bytes) {
     : null;
 }
 
+// Keep independent copies so editing a file in reels cannot damage a project.
+export function reelExports(folder = "reels", { create = true } = {}) {
+  const copies = new Map();
+  function digest(file) {
+    const hash = createHash("sha256");
+    const buffer = Buffer.allocUnsafe(1024 * 1024);
+    const fd = fs.openSync(file, "r");
+    try {
+      let count;
+      while ((count = fs.readSync(fd, buffer)) > 0)
+        hash.update(buffer.subarray(0, count));
+      return hash.digest("hex");
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+  function save(source, title, key, bytes) {
+    const stat = localVideo(source, bytes);
+    if (!stat) return;
+    if (create) fs.mkdirSync(folder, { recursive: true });
+    const clean = title
+      .replace(/[^\p{L}\p{N}\p{M} ._()-]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 110);
+    const tag = createHash("sha256").update(key).digest("hex").slice(0, 10);
+    const stem = (clean || "Terminal365") + " [" + tag + "]";
+    for (let n = 1; ; n++) {
+      const name = stem + (n === 1 ? "" : " (" + n + ")") + ".mp4";
+      const dest = path.resolve(folder, name);
+      if (fs.lstatSync(dest, { throwIfNoEntry: false })) {
+        if (!localVideo(dest, stat.size) || digest(dest) !== digest(source))
+          continue;
+      } else {
+        fs.copyFileSync(source, dest, fs.constants.COPYFILE_EXCL);
+      }
+      copies.set(dest, fs.statSync(dest));
+      return dest;
+    }
+  }
+  return {
+    save,
+    has(file) {
+      const previous = copies.get(file);
+      if (!previous) return false;
+      const current = localVideo(file, previous.size);
+      return current?.mtimeMs === previous.mtimeMs;
+    },
+  };
+}
+
 // Scan finished MP4s only. The data directory also contains individual shots,
 // test runs and old revisions that should never become library entries.
 export function localLibrary(
   folder = "reels",
-  demo = "samples/Cast/Meet-the-cast.mp4",
+  demo = null,
+  exports,
+  { create = true, ff } = {},
 ) {
   const root = path.resolve(folder);
-  fs.mkdirSync(root, { recursive: true });
+  if (create) fs.mkdirSync(root, { recursive: true });
   let files = new Map(),
     scanning;
   async function scan() {
@@ -35,7 +88,8 @@ export function localLibrary(
           /\.mp4$/i.test(item.name) &&
           !/\.tmp\.mp4$/i.test(item.name),
       )
-      .map((item) => path.join(root, item.name));
+      .map((item) => path.join(root, item.name))
+      .filter((source) => !exports?.has(source));
     if (demo && fs.existsSync(demo)) sources.push(path.resolve(demo));
     for (const source of sources) {
       const stat = localVideo(source);
@@ -60,10 +114,8 @@ export function localLibrary(
             "file",
             "-f",
             "mov",
-            "-select_streams",
-            "v:0",
             "-show_entries",
-            "stream=codec_type:format=duration",
+            "stream=codec_type,duration:format=duration",
             "-of",
             "json",
             source,
@@ -73,18 +125,62 @@ export function localLibrary(
         const meta = JSON.parse(stdout);
         const duration = Number(meta.format?.duration);
         if (
-          !meta.streams?.length ||
+          !meta.streams?.some((s) => s.codec_type === "video") ||
           !Number.isFinite(duration) ||
           duration <= 0
         )
           throw Error("Invalid video");
-        const sample = demo && source === path.resolve(demo);
+        const audio = meta.streams.find((s) => s.codec_type === "audio");
+        let audioIssue = !audio
+          ? "Missing audio"
+          : Number(audio.duration) < duration - 0.3
+            ? "Short audio"
+            : null;
+        if (ff && !audioIssue) {
+          try {
+            const { stderr } = await run(
+              ff,
+              [
+                "-nostdin",
+                "-xerror",
+                "-hide_banner",
+                "-nostats",
+                "-protocol_whitelist",
+                "file",
+                "-f",
+                "mov",
+                "-i",
+                source,
+                "-map",
+                "0:a:0",
+                "-vn",
+                "-af",
+                "volumedetect",
+                "-f",
+                "null",
+                "-",
+              ],
+              { timeout: 30000, windowsHide: true },
+            );
+            if (!(parseFloat(stderr.match(/mean_volume: ([^ ]+)/)?.[1]) > -45))
+              audioIssue = "Silent or quiet audio";
+          } catch {
+            audioIssue = "Audio check failed";
+          }
+        }
+        const title = path
+          .parse(source)
+          .name.replace(/ \[[a-f0-9]{10}\]$/i, "");
+        const sample =
+          (demo && source === path.resolve(demo)) ||
+          title === "Character showcase - Meet all 15 characters";
         const card = {
           id,
           local: true,
-          status: sample ? "Sample" : "Local",
+          audioIssue,
+          status: audioIssue || "Local",
           label: sample ? "Character showcase" : "Local video",
-          topic: sample ? "Meet all 15 characters" : path.parse(source).name,
+          topic: sample ? "Meet all 15 characters" : title,
           date: stat.mtime.toISOString().slice(0, 10),
           output: { duration },
         };
@@ -106,6 +202,9 @@ export function localLibrary(
       return (scanning ??= scan().finally(() => {
         scanning = null;
       }));
+    },
+    playable(id) {
+      return files.has(id) && !files.get(id).card.audioIssue;
     },
     resolve(id) {
       const source = files.get(id)?.source;

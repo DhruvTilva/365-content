@@ -9,7 +9,7 @@ All three engines run on CPU. They produce speech only. No cloud voice account, 
 | Series | Female | Male | Direction |
 |---|---|---|---|
 | Market Wrap | F2 | M1 | Direct, room for numbers |
-| The Hidden Story | F3 | M5 | Warm, reflective |
+| The Real Story | F3 | M5 | Warm, reflective |
 | Terminal365 Hacks | F5 | M4 | Patient walkthrough |
 | Market Mysteries | Inaya | M3 | Playful question and reveal |
 | What Nobody Noticed | F1 | M2 | Quiet comparison |

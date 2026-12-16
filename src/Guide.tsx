@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   ArrowRight,
   TrendingUp,
-  History,
+  BookOpen,
   MousePointerClick,
   MessagesSquare,
   Search,
@@ -18,7 +18,7 @@ const lessons = [
     icon: TrendingUp,
     aim: "Show what changed for businesses today.",
     input:
-      "Choose the trading date in IST. Add research notes or a source link. Leave Topic blank for a full wrap, or name a sector.",
+      "Choose the trading date in IST. Add research notes. Leave Topic blank for a full wrap, or name a sector.",
     instructions:
       "Cover every important verified update. Explain what changes for people in simple Hinglish. Use a light joke where it helps. Skip routine index levels.",
     setup: ["Midnight", "Narrator", "Auto", "Conversational"],
@@ -41,28 +41,28 @@ const lessons = [
       "“Plane bhale hi hawa mein ho, fuel ka bill toh zameen par hi aata hai! Agar kharcha badha aur kiraya wahi raha, toh airline ka munafa ghat sakta hai.”",
   },
   {
-    icon: History,
-    aim: "Tell the story behind one turning point.",
+    icon: BookOpen,
+    aim: "Turn a money mistake into a story.",
     input:
-      "Name the event and set the as-of date. Add a dated order or filing and a follow-up source that confirms the outcome.",
+      "Try “First salary, first trade” in Topic. Stories up to five minutes stay in one episode. Longer stories return all parts together.",
     instructions:
-      "Open at the turning point. Rewind briefly, then reveal the documented outcome in simple Hinglish. Put dates on screen. Avoid invented dialogue.",
-    setup: ["Midnight", "Narrator", "Auto", "Relaxed"],
-    roles: ["Follows clues in the documents", "Puts past decisions in context"],
-    why: "Use one storyteller. Pause before the reveal and show the document that proves it.",
-    hook: "Deal announce hui thi. Phir ruk kaise gayi?",
+      "Introduce the person and their dilemma in one line, then move into everyday Hinglish dialogue. Show what the decision costs and what changes next. Label invented scenes as a dramatization. Leave a question open only if another part follows.",
+    setup: ["Midnight", "Dialogue", "Auto", "Relaxed"],
+    roles: ["Faces a tempting shortcut", "Asks one honest question"],
+    why: "Keep the same pair across episodes. Give the young investor the last word.",
+    hook: "Chaliye, aaj dekhte hain Riya ne rent ke paise invest kiye toh kya hua.",
     figure: (
       <div className="guide-timeline">
-        {["Deal announced", "Vote delayed", "Deal withdrawn"].map((v, i) => (
+        {["First salary", "Rent comes due", "A new habit"].map((v, i) => (
           <div key={v}>
-            <b>Day {[1, 12, 30][i]}</b>
+            <b>Part {i + 1}</b>
             {v}
           </div>
         ))}
       </div>
     ),
     caption:
-      "Match each date to a document. A delay alone doesn’t explain why the deal fell through.",
+      "Dramatization · Toh Riya ne kya seekha? Agli salary aate hi usne pehle rent ke paise alag rakhe.",
   },
   {
     icon: MousePointerClick,
@@ -74,7 +74,7 @@ const lessons = [
     setup: ["Paper", "Narrator", "Auto", "Relaxed"],
     roles: ["Walks through each step", "Asks a first-time user’s question"],
     why: "Let the assistant speak over the screenshots. Switch to Dialogue if a beginner’s question helps.",
-    hook: "Do stocks ko side by side kaise dekhein?",
+    hook: "Chaliye, aaj Terminal365 mein do stocks compare karna seekhte hain.",
     figure: (
       <div className="guide-chain guide-screens">
         {["Open tool", "Pick A + B", "Compare"].map((s, i) => (
@@ -86,7 +86,7 @@ const lessons = [
       </div>
     ),
     caption:
-      "Example screenshot order. Use your actual screens and check that each spoken step matches the image.",
+      "Ab dono stocks ek hi screen par hain. Farq dekhne ke liye baar-baar tab nahi badalna padega.",
   },
   {
     icon: MessagesSquare,
@@ -98,7 +98,7 @@ const lessons = [
     setup: ["Auto", "Dialogue", "Auto", "Conversational"],
     roles: ["Explains the maths", "Asks what viewers are thinking"],
     why: "Use Dialogue for a question and answer. For a playful debate, pick Bull Bhai as host and Bear Bhai as support.",
-    hook: "Share price aadha hua. Paisa bhi aadha?",
+    hook: "Chaliye, aaj samajhte hain ki stock split se aapke paison par kya asar padta hai.",
     figure: (
       <div className="guide-split">
         <div>
@@ -108,19 +108,19 @@ const lessons = [
       </div>
     ),
     caption:
-      "A 2-for-1 split doubles the share count. The split itself leaves the total value unchanged.",
+      "Toh shares double hue, lekin sirf split se aapke paison ki kul keemat nahi badli.",
   },
   {
     icon: Search,
     aim: "Find a detail the headline missed.",
     input:
-      "Add research notes or a source link. Include the filing page, both periods and matching units. Look for a footnote that could explain the gap.",
+      "Add research notes. Include the filing page, both periods and matching units. Look for a footnote that could explain the gap.",
     instructions:
       "Contrast the headline with one overlooked figure. Show both periods on the same scale. Explain why the difference matters and give one alternative explanation.",
     setup: ["Paper", "Narrator", "Auto", "Conversational"],
     roles: ["Compares the figures", "Finds clues in the footnotes"],
     why: "Use one voice for both figures. Keep the chart visible while the speaker explains the gap.",
-    hook: "Profit badha, par cash flow kyun gira?",
+    hook: "Chaliye, aaj dekhte hain ki profit badhne ke baad bhi cash flow kyun gira.",
     figure: (
       <div className="guide-bars">
         {[
@@ -140,7 +140,7 @@ const lessons = [
       </div>
     ),
     caption:
-      "Check receivables and payment timing before suggesting a cause. Use comparable quarters.",
+      "Toh profit badhne ka matlab yeh nahi ki utna cash bhi aa gaya. Isliye cash flow bhi dekhiye.",
   },
 ];
 
@@ -165,7 +165,7 @@ export default function Guide({
       <ol className="guide-steps">
         {[
           ["Choose a series", "Pick one that fits your topic."],
-          ["Add details", "Add notes, links or screenshots."],
+          ["Add details", "Add notes or screenshots."],
           ["Generate Reel", "Check your settings and click Generate Reel."],
           ["Review & post", "Watch, approve and post on Instagram."],
         ].map(([title, text], i) => (

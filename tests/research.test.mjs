@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { defaults, series } from "../series.mjs";
-import { research, prompt, scene, brief } from "../creative.mjs";
+import { research, prompt, scene, brief, plan } from "../creative.mjs";
 import { historicalMismatch, guides } from "../research.mjs";
 import { pilots } from "../pilots.mjs";
 const base = {
@@ -12,7 +12,52 @@ const base = {
   topic: "Example",
   sources: "https://example.org/evidence",
 };
-test("Each research prompt stays narrow, dated and free of production timing", () => {
+test("Research notes work without citation fields across all series", () => {
+  const { sources, ...notesOnly } = base;
+  for (const i of series.keys()) {
+    const input = { ...notesOnly, series: i, research: "A note without links" };
+    assert.equal(brief.parse(input).research, input.research);
+    assert.doesNotMatch(
+      research(input),
+      /direct URL|publication date|source ID/i,
+    );
+    const text = prompt({ ...input, sources });
+    assert(!text.includes(sources));
+    assert.doesNotMatch(text, /"url":|"published":|"event":/);
+  }
+});
+
+test("Optional citation data cannot block claims or replace evidence", () => {
+  const sample = pilots[0].plan;
+  const claim = {
+    text: "Example",
+    evidence: "Research notes",
+    limits: "Illustrative",
+  };
+  for (const type of [
+    "fact",
+    "hypothetical",
+    "hypothesis",
+    "estimate",
+    "opinion",
+    "interpretation",
+  ]) {
+    const parse = (extra) =>
+      plan.safeParse({ ...sample, claims: [{ ...claim, type, ...extra }] });
+    assert(parse({}).success);
+    assert(parse({ url: "", event: null, published: "" }).success);
+    const bad = parse({
+      url: "javascript:alert(1)",
+      event: "a".repeat(120),
+      published: 123,
+    });
+    assert.equal(bad.data.claims[0].url, undefined);
+    assert.equal(parse({ url: base.sources }).data.claims[0].url, base.sources);
+    assert(!parse({ evidence: "" }).success);
+  }
+});
+
+test("Only The Real Story research includes the episode time limit", () => {
   for (const [i, name] of series.entries()) {
     const p = { ...base, series: i };
     const request = research(p);
@@ -20,22 +65,60 @@ test("Each research prompt stays narrow, dated and free of production timing", (
       name,
       p.topic,
       p.date,
-      p.sources,
       guides[i].research,
-      i === 0 ? "No fixed story count" : "up to three",
-      "direct URL",
+      i === 0
+        ? "No fixed story count"
+        : i === 1
+          ? "continuity note"
+          : "up to three",
     ])
       assert(request.includes(required));
-    assert.doesNotMatch(
-      request,
-      /\d+\s*(?:seconds?|s\b|minutes?)|duration|dossier/i,
-    );
+    if (i === 1) {
+      for (const text of [request, prompt(p)]) {
+        assert.match(text, /within 5 minutes/);
+        assert.match(text, /one complete standalone episode/);
+        assert.match(text, /ALL parts together/);
+        assert.match(text, /293\.9 seconds/);
+        assert.doesNotMatch(text, /write only the requested part/i);
+      }
+    } else
+      assert.doesNotMatch(
+        request,
+        /\d+\s*(?:seconds?|s\b|minutes?)|duration|dossier/i,
+      );
     const creative = prompt(p);
     assert(creative.includes(guides[i].script));
     assert(!creative.includes('"duration"'));
     assert(!creative.includes('"seconds":'));
     assert(!("duration" in brief.parse(p)));
   }
+});
+test("The Real Story asks for a scene and keeps evidence separate", () => {
+  const p = { ...base, series: 1, topic: "Rent money · Part 2 of 3" };
+  assert.equal(series[1], "The Real Story");
+  assert.doesNotMatch(research(p), /fact brief|• Takeaway|• Evidence/);
+  for (const text of [research(p), prompt(p)]) {
+    for (const term of [
+      "standalone",
+      "cliffhanger",
+      "finale",
+      "dramatization",
+      "Hinglish",
+      p.topic,
+    ])
+      assert(text.includes(term), term);
+  }
+  assert.match(research(p), /fact-check notes/);
+  const dialogue = prompt({
+    ...p,
+    format: "Auto",
+    characters: "Auto",
+    supporting: "Auto",
+    voice: "Female",
+  });
+  assert.match(dialogue, /same Guest/);
+  assert.doesNotMatch(dialogue, /answer directly with a worked example/);
+  assert.doesNotMatch(research({ ...p, series: 3 }), /cliffhanger/);
 });
 test("History warning and creative handoff retain material at the end of long notes", () => {
   const research =

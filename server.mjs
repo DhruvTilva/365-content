@@ -1,6 +1,8 @@
+import { episodes, checkOpening, generateDraft } from "./episodes.mjs";
 import { publicProfile, username } from "./dashboard.mjs";
+import { sharedLibrary } from "./shared.mjs";
 import { screenshots } from "./screenshots.mjs";
-import { localLibrary, localVideo } from "./library.mjs";
+import { localLibrary, localVideo, reelExports } from "./library.mjs";
 import { thumbnail, videoThumbnail } from "./thumbnails.mjs";
 import { sceneCasts } from "./cast.mjs";
 import { storySeconds, StoryTooLong } from "./runtime.mjs";
@@ -110,32 +112,33 @@ for (const id of [
     store({ ...sample, status: "Review", pilot: true });
   }
 }
+// Keep saved projects and seeded pilots on the current series name.
+db.prepare(
+  "UPDATE projects SET doc=json_set(doc,'$.label',?) WHERE json_extract(doc,'$.series')=1 AND json_extract(doc,'$.label') IS NOT ?",
+).run(series[1], series[1]);
 let busy = null,
   previewing = false;
-function queue(p, action, index) {
+function queue(p, action, index, imported) {
   if (changingAccount || signIn?.pending)
     throw Error("Finish or cancel Codex sign-in first.");
   if (busy || previewing)
     throw Error("A render is running. Wait for it to finish or cancel.");
   if (p.series === 2 && (!screenshots(p).length || !p.topic))
     throw Error("Provide feature name and authentic screenshot");
-  if (
-    [0, 4].includes(p.series) &&
-    !p.research.trim() &&
-    !p.sources.trim() &&
-    !p.plan
-  )
-    throw Error("Paste research or a primary source first");
+  if ([0, 4].includes(p.series) && !p.research.trim() && !p.plan)
+    throw Error("Paste research notes first");
   if (action !== "render" && p.provider !== "Codex")
     throw Error("Use the creative handoff and import the revised JSON");
   if (action === "render" && !p.plan) throw Error("Import a storyboard first");
   const controller = new AbortController();
+  const shareTarget = p.draft ? null : shared.capture();
   busy = { id: p.id, controller };
   Object.assign(p, {
     status: "Queued",
     action,
     index,
     error: "",
+    batchWarning: "",
     stage: "Queued",
     current: 0,
     total: 0,
@@ -143,6 +146,23 @@ function queue(p, action, index) {
   });
   store(p);
   setImmediate(async () => {
+    let remaining = [];
+    const install = (result, split = false) => {
+      const [first, ...rest] = episodes(p, result, split);
+      Object.assign(p, first);
+      if (rest.length) {
+        remaining = rest;
+        busy.children = new Set(rest.map((job) => job.id));
+        for (const job of rest) store(job);
+      }
+    };
+    const finish = (job) => {
+      exportReel(job);
+      if (shareTarget) shared.finished(shareTarget, sharedProject(job));
+      job.status = "Review";
+      job.stage = "Completed";
+      job.review = null;
+    };
     const progress = (stage, current = 0, total = 0) => {
       busy.progress = { id: p.id, stage, current, total };
       if (stage !== p.stage) log(p, stage);
@@ -152,25 +172,33 @@ function queue(p, action, index) {
     };
     try {
       const signal = controller.signal;
+      const write = (text) => generate(text, screenshots(p), signal);
+      if (imported) {
+        remaining = imported;
+        busy.children = new Set(remaining.map((job) => job.id));
+        for (const job of remaining) store(job);
+      }
       if (p.action !== "render") {
         progress("Research, evidence, hooks and storyboard");
-        const result = await generate(
-          prompt(p, memory(p), p.index),
-          screenshots(p),
-          signal,
-        );
+        const request = prompt(p, memory(p), p.index);
+        const result =
+          p.action === "scene"
+            ? await write(request)
+            : await generateDraft(request, write, signal, progress);
         signal.throwIfAborted();
-        progress("Validating storyboard");
         if (p.action === "scene") {
+          progress("Validating storyboard");
           const replacement = result.scenes?.[p.index];
           if (!replacement) throw Error("Requested scene missing");
           const next = structuredClone(p.plan);
           if (p.series === 0)
             replacement.storyStart =
               next.scenes[p.index].storyStart ?? p.index === 0;
+          if (p.index === 0 && !p.audio && p.series !== 0)
+            checkOpening(replacement, 0);
           next.scenes[p.index] = replacement;
           p.plan = validate(p, next);
-        } else p.plan = validate(p, result, { generated: true });
+        } else install(result);
         p.action = "render";
         p.checked = [];
         p.output = null;
@@ -180,28 +208,69 @@ function queue(p, action, index) {
       try {
         p.output = await render(p, progress, signal);
       } catch (e) {
-        // Only shorten a fresh model draft. Never replace a user edit or a recording.
+        // Replan only a fresh draft. Preserve recordings, imports and edits.
         if (!(e instanceof StoryTooLong) || p.audio || action !== "generate")
           throw e;
-        progress("Shortening the script to fit the measured read");
-        const shorter = await generate(
+        const split = p.series !== 0 && !p.batchId;
+        p.action = "generate";
+        progress(
+          split
+            ? "Writing separate videos for the measured narration"
+            : "Shortening the script to fit the measured read",
+        );
+        const revised = await generateDraft(
           prompt(p, memory(p), undefined, e.duration),
-          screenshots(p),
+          write,
           signal,
+          progress,
         );
         signal.throwIfAborted();
-        p.plan = validate(p, shorter, { generated: true });
+        install(revised, split);
+        p.action = "render";
         store(p);
         p.output = await render(p, progress, signal);
       }
-      p.status = "Review";
-      p.stage = "Completed";
-      p.review = null;
+      finish(p);
+      store(p);
+      while (remaining.length) {
+        const job = remaining[0];
+        signal.throwIfAborted();
+        job.status = "Running";
+        store(job);
+        job.output = await render(
+          job,
+          (stage, current, total) => {
+            busy.progress = {
+              id: p.id,
+              stage: job.topic + " · " + stage,
+              current,
+              total,
+            };
+          },
+          signal,
+        );
+        finish(job);
+        store(job);
+        remaining.shift();
+      }
     } catch (e) {
-      p.status = controller.signal.aborted ? "Paused" : "Blocked";
-      p.error = controller.signal.aborted
-        ? "Stopped. Saved completed work."
-        : message(e);
+      const failed = p.stage === "Completed" ? remaining[0] : p;
+      for (const job of remaining) {
+        job.status = "Paused";
+        job.error =
+          "Series interrupted. Resume this part from its saved script.";
+        store(job);
+      }
+      if (failed) {
+        failed.status = controller.signal.aborted ? "Paused" : "Blocked";
+        failed.error = controller.signal.aborted
+          ? "Stopped. Saved completed work."
+          : message(e);
+        store(failed);
+        if (failed !== p)
+          p.batchWarning =
+            "A later video is unfinished. Open " + failed.topic + " to resume.";
+      }
     } finally {
       busy = null;
       store(p);
@@ -215,7 +284,7 @@ const memory = (p) =>
     .prepare(
       "SELECT doc FROM projects WHERE id<>? AND json_extract(doc,'$.plan') IS NOT NULL ORDER BY json_extract(doc,'$.updated') DESC LIMIT 12",
     )
-    .all(p.id)
+    .all(p.id ?? "")
     .map((row) => JSON.parse(row.doc))
     .map((q) => ({
       topic: q.topic,
@@ -262,10 +331,64 @@ const cards = db.prepare(`SELECT id, json_extract(doc,'$.topic') topic,
  json_extract(doc,'$.plan.caption') caption, json_extract(doc,'$.output.cover') cover,
  json_extract(doc,'$.output.file') file, json_extract(doc,'$.output.bytes') bytes,
  json_extract(doc,'$.output.duration') duration FROM projects ORDER BY updated DESC`);
-const local = localLibrary();
+const copies = process.env.NODE_ENV === "test" ? null : reelExports();
+function exportReel(p) {
+  if (!copies || p.draft || !p.output?.file) return;
+  const source = path.join("data", p.id, p.output.file);
+  try {
+    copies.save(
+      source,
+      [p.label, p.topic || p.plan?.scenes?.[0]?.title]
+        .filter(Boolean)
+        .join(" - "),
+      source,
+      p.output.bytes,
+    );
+  } catch (error) {
+    console.warn("Could not copy reel", source, error.message);
+  }
+}
+// Only explicit new renders export to disk. Deleting an MP4 must survive a restart.
+const local = localLibrary("reels", null, null, { ff });
+function sharedProject(p) {
+  if (!p.output?.file || !available(p.id, p.output.file, p.output.bytes))
+    return null;
+  return {
+    path: path.join("data", p.id, p.output.file),
+    title:
+      [p.label, p.topic || p.plan?.scenes?.[0]?.title]
+        .filter(Boolean)
+        .join(" - ") || "Terminal365",
+    key: p.id + "/" + p.output.file,
+    bytes: p.output.bytes,
+  };
+}
+const shared = sharedLibrary(
+  process.env.NODE_ENV === "test" ? "data/test-shared-folder.json" : undefined,
+  ff,
+);
+app.get("/api/shared", async () => shared.status());
+app.get("/api/shared/videos", async () => shared.list());
+app.post("/api/shared/pick", async () => shared.pick());
+app.post("/api/shared/select", async (req) =>
+  shared.select(req.body.folder, req.body.auto),
+);
+app.post("/api/shared/auto", async (req) => shared.auto(req.body.auto));
+app.post("/api/shared/disconnect", async () => shared.disconnect());
+app.post("/api/shared/copy", async (req) => {
+  const id = z.string().min(1).max(128).parse(req.body.id);
+  if (req.body.local === true) {
+    const file = local.resolve(id);
+    if (!file) throw Error("Local file unavailable. Refresh the Library.");
+    if (!local.playable(id))
+      throw Error("Check the reel audio before sharing.");
+    return shared.copy({ path: file, title: path.parse(file).name, key: id });
+  }
+  return shared.copy(sharedProject(read(id)));
+});
 app.get("/api/library", async () => local.list());
 app.get("/local-video/:id", async (req, res) => {
-  const source = local.resolve(req.params.id);
+  const source = local.resolve(req.params.id) || shared.resolve(req.params.id);
   if (!source) return res.code(404).send();
   if (req.query.thumb)
     return res.type("image/jpeg").send(await videoThumbnail(source, ff));
@@ -286,7 +409,11 @@ app.get(
   "/api/progress",
   async () => busy?.progress ?? { id: busy?.id, stage: "Queued" },
 );
+const studioVersion = 15;
+app.get("/api/version", async () => String(studioVersion));
 app.get("/api/state", async (req) => ({
+  studioVersion,
+  studioWorking: Boolean(busy || previewing || changingAccount || signIn?.pending),
   projects: req.query.cards
     ? cards
         .all()
@@ -514,6 +641,14 @@ app.post("/api/projects", async (req) => {
     label: series[p.series],
     status: "Draft",
   });
+  if (req.body.plan?.parts !== undefined) {
+    const [first, ...rest] = episodes(p, req.body.plan);
+    if (req.body.save) {
+      for (const job of [first, ...rest]) store({ ...job, status: "Draft" });
+      return present(read(first.id));
+    }
+    return queue(first, "render", undefined, rest);
+  }
   if (req.body.plan) p.plan = validate(p, req.body.plan);
   if (req.body.save) return present(store(p));
   return queue(p, p.plan ? "render" : "generate");
@@ -534,7 +669,8 @@ app.post("/api/projects/:id", async (req) => {
     busy.controller.abort();
     return present(p);
   }
-  if (busy?.id === p.id) throw Error("Generation in progress");
+  if (busy?.id === p.id || busy?.children?.has(p.id))
+    throw Error("Generation in progress");
   if (b.action === "metrics") {
     p.metrics = z
       .record(

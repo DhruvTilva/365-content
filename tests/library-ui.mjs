@@ -11,6 +11,8 @@ try {
   const base = "http://127.0.0.1:" + (process.env.PORT || 3650);
   await page.goto(base);
   await page.getByRole("button", { name: "Library", exact: true }).click();
+  const search = page.getByPlaceholder("Search titles, series, captions");
+  await search.fill("Meet all 15 characters");
   const cast = page
     .locator(".card")
     .filter({ hasText: "Meet all 15 characters" });
@@ -31,6 +33,7 @@ try {
   assert.equal(await page.locator(".poster").count(), 0);
   await page.setViewportSize({ width: 390, height: 840 });
   await page.getByRole("button", { name: /Reels \(/ }).click();
+  await search.fill("Meet all 15 characters");
   await cast.waitFor();
   assert(
     await page.evaluate(

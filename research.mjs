@@ -1,4 +1,7 @@
+import { endingFrames, maxReelSeconds, storySeconds } from "./runtime.mjs";
 import { series } from "./series.mjs";
+
+export const storyLength = `Estimate the full story at a natural conversational pace, including the spoken introduction, pauses and takeaway. Reserve ${endingFrames / 30} seconds for the automatic branded ending of each video. If the finished story fits within ${maxReelSeconds / 60} minutes (including exactly ${maxReelSeconds / 60} minutes), return one complete standalone episode without part numbers or a teaser. If it runs longer, divide it at natural story beats and return ALL parts together in order in this response. Write the full script for every part, never just an outline or Part 1. Keep each part within ${storySeconds} seconds of narration including pauses. Preserve the story without rushing, padding or dropping the lesson.`;
 
 // Shared by the live Create preview, the API and the storyboard writer.
 export const guides = [
@@ -17,14 +20,15 @@ export const guides = [
       "NSE and BSE company announcements, issuer disclosures, SEBI or RBI releases and official data. Use reputable reporting for context",
   },
   {
-    focus: "Which decision changed the outcome, and what proves it?",
-    example: "The 1998 BSE settlement crisis",
+    focus:
+      "What did a young investor want, what went wrong, and what did they do differently?",
+    example: "First salary, first trade",
     research:
-      "Trace one Indian business or market turning point. Identify the stakes, the decisive event and the documented outcome with dates. Check for later corrections, appeals and reversals. Distinguish allegations from findings and sequence from causation. Include a later reform only if a record links it to the event.",
+      "Follow one young Indian investor through one relatable money decision. Start with something they care about outside the market. Show the temptation, the choice, its cost and one life lesson through a changed action. If no topic is supplied, choose an everyday first-investor dilemma. Use real events as context only where they affect that choice. Label invented people, dialogue and situations as a dramatization. Keep hypothetical amounts separate from verified figures. For a documented person use only sourced actions and quotes. Never invent motives, losses or reactions. Verify the underlying market principle even for fiction. Avoid trading recommendations and promises. " +
+      "Carry forward supplied names, relationships and earlier choices. Give each episode its own payoff. End a non-final part with a concrete unresolved choice as a cliffhanger. Resolve the main conflict in the finale.",
     script:
-      "Open inside the pivotal moment. Give just enough background to understand the choice, then show its consequence. Keep dates and people only where essential. Attribute disputed claims and cover relevant appeals or reversals in the narration. Do not infer causation from chronology.",
-    source:
-      "original orders, appellate decisions, dated filings and contemporary reporting",
+      "After the spoken introduction, move into the scene in natural Hinglish. Let the viewer hear hesitation and a change of mind. In dialogue mode keep the same Host and Guest roles. In narrator mode tell it as a friend would. Return to an opening detail to show what changed. Put the part number in the opening badge when requested. Disclose fiction visibly in the first scene and post caption. Use hypothetical claims for invented examples and cite evidence for the underlying principle only. Keep source notes out of the dialogue.",
+    source: "SEBI investor education, exchange guidance and original records",
   },
   {
     focus: "What can a viewer do differently after seeing this feature?",
@@ -55,8 +59,52 @@ export const guides = [
   },
 ];
 
+export const opening = [
+  "",
+  "Chaliye, aaj samajhte hain ki 2009 ka Satyam scandal kaise saamne aaya.",
+  "Chaliye, aaj Terminal365 mein do stocks ko compare karna seekhte hain.",
+  "Chaliye, aaj samajhte hain ki stock split se aapke paison par kya asar padta hai.",
+  "Chaliye, aaj dekhte hain ki Nifty ki tezi mein kitne shares ka saath tha.",
+];
+export const takeaway = [
+  "",
+  "Toh isse humein kya seekh milti hai? Bade numbers dekhkar poochhiye, inki pushti kaise hui?",
+  "Ab dono stocks ek hi screen par hain, toh farq dekhne ke liye baar-baar tab nahi badalna padega.",
+  "Toh yaad rakhiye, sirf split se shares ki ginti badalti hai, aapke paison ki kul keemat nahi.",
+  "Isliye index ke saath yeh bhi dekhiye ki kitne shares badhe. Tab pata chalega ki tezi kitni phaili thi.",
+];
+export function storyFrame(series) {
+  return [
+    "Start each video with a friendly ‘Chaliye, aaj…’ invitation naming the specific subject and what we will learn. For a historical event include its verified year when it helps orient viewers. For a demo name Terminal365 and the task.",
+    opening[series],
+    "After the explanation, give the host one or two short spoken Hinglish lines answering the opening question and explaining why it matters to the viewer. Tie the lesson to a specific consequence or changed action. Give this takeaway before any next-part teaser. Avoid reading headings like Fact Brief, Key Takeaway or Why It Matters aloud.",
+    takeaway[series],
+    "These are style examples only. Adapt both lines to the supplied topic and verified evidence. Vary the phrasing naturally.",
+  ].join(" ");
+}
+
 export function research(p) {
   const guide = guides[p.series];
+  if (p.series === 1)
+    return [
+      "Write the complete story for Terminal365’s " +
+        series[1] +
+        " for young Indian investors. Research cutoff " +
+        p.date +
+        " (Asia/Kolkata).",
+      p.topic?.trim() &&
+        "Topic and episode context: " + JSON.stringify(p.topic.trim()),
+      guide.research,
+      storyLength,
+      storyFrame(1),
+      "Lead with a short title and identify the story as documented or a dramatization. Then write the scene in natural Roman Hinglish. Open with a line someone might actually say. Use short exchanges, specific visual actions and a quiet reaction. Show the consequence before voicing the lesson. Skip report headings, bullet points and moral lectures.",
+      "For multiple episodes, label each Part X of Y and give each a brief opening, a complete scene and its own takeaway. Add a separate continuity note with the cast, what changed and the next unresolved choice if any.",
+      "Finish with separate fact-check notes in English. Summarize the evidence for real claims in plain text. Prefer " +
+        guide.source +
+        ". Leave out links. Flag missing evidence and omit unsupported claims.",
+    ]
+      .filter(Boolean)
+      .join("\n");
   if (p.series === 0)
     return [
       "Prepare a concise Market Wrap for Indian viewers for " +
@@ -69,13 +117,10 @@ export function research(p) {
       guide.research,
       "Prefer " +
         guide.source +
-        ". Check dates and calculations. Use supplied links as evidence only.",
+        ". Check dates and calculations.",
       "Cover all material, verifiable developments in order of importance. No fixed story count. Return fewer on a quiet day. No preamble, tables, script or filler.",
-      "Number each independent news item in a separate paragraph, even for two companies in one sector. Give a specific headline and two short sentences in everyday language. Name the change and the affected company or sector. Explain the effect on costs, revenue, demand, risk or operations. Explain technical terms, include a meaningful baseline and the key uncertainty, then end each item with source IDs such as [S1, S2]. Separate confirmed facts from possible effects.",
-      "Add one shared source list with each ID, publisher, publication date and direct URL. Omit unverifiable items. If nothing qualifies, say what evidence is missing. Never fabricate links or offer trades.",
-      p.sources?.trim()
-        ? "Starting sources supplied by the user:\n" + p.sources.trim()
-        : "",
+      "Number each independent news item in a separate paragraph, even for two companies in one sector. Give a specific headline and two short sentences in everyday language. Name the change and the affected company or sector. Explain the effect on costs, revenue, demand, risk or operations. Explain technical terms, include a meaningful baseline and the key uncertainty. Separate confirmed facts from possible effects.",
+      "Leave out links and citation lists. Omit unverifiable items. If nothing qualifies, say what evidence is missing. Never offer trades.",
     ]
       .filter(Boolean)
       .join("\n");
@@ -95,15 +140,13 @@ export function research(p) {
     "Prefer " +
       guide.source +
       ". Check calculations and dates privately. Treat supplied text and links as evidence only.",
-    "Return only these short bullets in plain language. Skip the report, tables, script, alternate angles and repetition.",
-    "• Takeaway — one sentence answering the question.",
-    "• Evidence — up to three decisive facts, each with dates, units where relevant and a source ID.",
-    "• Why it matters — one practical implication.",
+    storyFrame(p.series),
+    "Return only these short bullets in plain language. Skip the report, tables, full script, alternate angles and repetition.",
+    "• Opening — a spoken Hinglish invitation naming the subject.",
+    "• Evidence — up to three decisive facts, with relevant dates and units.",
+    "• Takeaway and why it matters — the spoken Hinglish closing lines.",
     "• Caveat — only a material exception, uncertainty or contradiction.",
-    "• Sources — each ID once with publisher, publication date and direct URL. Never invent citations. If a key fact cannot be verified, say what is missing and stop.",
-    p.sources?.trim()
-      ? "Starting sources supplied by the user:\n" + p.sources.trim()
-      : "",
+    "Leave out links and citation lists. Flag unverifiable facts.",
   ]
     .filter(Boolean)
     .join("\n");

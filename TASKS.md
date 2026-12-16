@@ -5,7 +5,7 @@
 - [x] Dashboard, editor, library, settings, media uploads, persistent jobs and history
 - [x] Motion graphics, narration, original sound bed, animated phrase captions, downloadable media
 - [x] Human review, claim ledger, arithmetic checks, technical validation and manually entered metrics
-- [x] Real pilots for Market in 60 Seconds, Hidden Story, Market Mysteries and What Nobody Noticed
+- [x] Real pilots for Market Wrap, The Real Story, Market Mysteries and What Nobody Noticed
 - [x] Additional live Codex generation, testing and portable setup
 - [x] Terminal365 Hacks pilot using the homepage dashboard capture
 - [x] Male and female delivery for each series, ten audition clips and five updated review drafts

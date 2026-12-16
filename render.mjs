@@ -59,6 +59,25 @@ export const inspect = (file) =>
   );
 const stamp = (t) =>
   new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
+// 8 kHz mono PCM from the narration bus, before music or the logo chime.
+export function checkNarration(pcm, intervals) {
+  for (const [index, { start, end }] of intervals.entries()) {
+    const from = Math.round(start * 8000),
+      to = Math.min(pcm.length >> 1, Math.round(end * 8000));
+    let active = 0;
+    for (let i = from; i + 400 <= to; i += 400) {
+      let power = 0;
+      for (let j = i; j < i + 400; j++) power += pcm.readInt16LE(2 * j) ** 2;
+      if (power / 400 > 330 ** 2) active++;
+    }
+    if (active < Math.max(1, Math.min(4, Math.floor((end - start) * 4))))
+      throw Error(
+        "Missing or quiet narration in scene " +
+          (index + 1) +
+          ". Check the voice take or recording.",
+      );
+  }
+}
 export async function render(p, progress, signal) {
   const dir = "data/" + p.id + "/";
   fs.mkdirSync(dir, { recursive: true });
@@ -71,7 +90,7 @@ export async function render(p, progress, signal) {
       }),
       err = "";
     child.stdin.on("error", () => {});
-    child.stderr.on("data", (x) => (err = (err + x).slice(-1400)));
+    child.stderr.on("data", (x) => (err = (err + x).slice(-65536)));
     const done = once(child, "close").catch(() => [-1]);
     try {
       if (typeof input === "function") await input(child.stdin);
@@ -231,7 +250,12 @@ export async function render(p, progress, signal) {
       mouth && audio[i]?.file,
       p.series,
       cues,
-      s,
+      // Validation can insert storyStart in a different key position on first save.
+      Object.fromEntries(
+        Object.keys(s)
+          .sort()
+          .map((key) => [key, s[key]]),
+      ),
       i,
       w,
       N,
@@ -345,7 +369,9 @@ export async function render(p, progress, signal) {
         ":v=0:a=1[n]",
     );
   }
-  filters.push("[n]loudnorm=I=-16:TP=-2:LRA=9,aresample=48000[voice]");
+  filters.push(
+    "[n]loudnorm=I=-16:TP=-2:LRA=9,aresample=48000,asplit=2[voice][checkvoice]",
+  );
   if (p.music)
     filters.push(
       "aevalsrc='(0.027*sin(1382*t)*exp(-4*mod(t,1.5))+0.019*sin(2073*t)*exp(-5*mod(t+0.75,1.5))+0.012*sin(2463*t)*exp(-4*mod(t+1.125,3)))*(1-cos(16.755*t))+0.03*exp(-12*mod(t,1.5))*sin(345.575*t)':s=48000:d=" +
@@ -373,32 +399,47 @@ export async function render(p, progress, signal) {
     "[" + (signatureInput + 1) + ":a]aresample=48000[signoff]",
     "[story][bull][signoff]concat=n=3:v=0:a=1[finished]",
   );
-  await enc([
-    ...args,
-    "-filter_complex",
-    filters.join(";"),
-    "-map",
-    "0:v",
-    "-map",
-    "[finished]",
-    "-c:v",
-    "copy",
-    "-c:a",
-    "aac",
-    "-ar",
-    "48000",
-    "-ac",
-    "2",
-    "-b:a",
-    "128k",
-    "-t",
-    String(duration),
-    "-metadata",
-    "comment=" + (p.audio ? outroDisclosure : disclosure),
-    "-movflags",
-    "+faststart",
-    dir + out + ".tmp.mp4",
-  ]);
+  const voiceCheck = dir + out + ".voice.tmp";
+  try {
+    await enc([
+      ...args,
+      "-filter_complex",
+      filters.join(";"),
+      "-map",
+      "0:v",
+      "-map",
+      "[finished]",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-ar",
+      "48000",
+      "-ac",
+      "2",
+      "-b:a",
+      "128k",
+      "-t",
+      String(duration),
+      "-metadata",
+      "comment=" + (p.audio ? outroDisclosure : disclosure),
+      "-movflags",
+      "+faststart",
+      dir + out + ".tmp.mp4",
+      "-map",
+      "[checkvoice]",
+      "-ar",
+      "8000",
+      "-ac",
+      "1",
+      "-f",
+      "s16le",
+      voiceCheck,
+    ]);
+    checkNarration(fs.readFileSync(voiceCheck), times);
+  } finally {
+    fs.rmSync(voiceCheck, { force: true });
+  }
   progress("Inspecting export", 0, 1);
   const file = dir + out + ".tmp.mp4",
     meta = inspect(file),
@@ -410,10 +451,16 @@ export async function render(p, progress, signal) {
     v.r_frame_rate !== "30/1" ||
     a?.codec_name !== "aac" ||
     a.sample_rate !== "48000" ||
+    a.channels !== 2 ||
+    v.pix_fmt !== "yuv420p" ||
+    ![a, v].every(
+      (track) => Math.abs(Number(track.duration) - duration) < 0.15,
+    ) ||
     Math.abs(+meta.format.duration - duration) > 0.15
   )
     throw Error("Export format or duration mismatch");
   let report = await run(ff, [
+    "-xerror",
     "-hide_banner",
     "-nostats",
     "-threads",

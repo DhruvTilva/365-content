@@ -14,10 +14,12 @@ test("All five research strategies are distinct and specify market time", () => 
   assert.equal(new Set(prompts).size, 5);
   prompts.forEach((x) => assert.match(x, /Asia\/Kolkata/));
 });
-test("All pilots parse, invalid evidence and fake screenshots fail", () => {
+test("Pilots parse, unsafe links are discarded and fake screenshots fail", () => {
   for (const p of pilots) validate(p, p.plan);
   const p = structuredClone(pilots[0]);
   p.plan.claims[0].url = "javascript:alert(1)";
+  assert.equal(validate(p, p.plan).claims[0].url, undefined);
+  p.plan.claims[0].evidence = "";
   assert.throws(() => validate(p, p.plan));
   assert.throws(() => validate({ series: 2 }, pilots[2].plan));
   assert.throws(() =>

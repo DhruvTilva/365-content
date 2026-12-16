@@ -44,12 +44,12 @@ export function suggestedCast(p) {
   const host = topicHost(p.topic || "");
   const pair = [
     ["Market Reporter", "The Analyst"],
-    ["Market Detective", "Dalal Street Dada"],
+    ["Gen-Z Trader", "Dalal Street Dada"],
     ["T365 Assistant", "Gen-Z Trader"],
     ["Professor Owl", "Aam Investor"],
     ["The Analyst", "Market Detective"],
   ][p.series ?? 0];
-  if (p.series === 2 || !host) return pair;
+  if ([1, 2].includes(p.series) || !host) return pair;
   return [
     host,
     /fomo|overtrading/i.test(p.topic)
@@ -114,7 +114,9 @@ export function castDirection(p) {
     support === "Off"
       ? "Only the host may appear. No supporting characters."
       : (support === "Auto"
-          ? "Choose optional supporting characters by the topic of each scene."
+          ? p.series === 1
+            ? "Keep one consistent supporting character across the story."
+            : "Choose optional supporting characters by the topic of each scene."
           : "Only these supporting characters are allowed, reserved for guest roles: " +
             support.join(", ") +
             ".") +

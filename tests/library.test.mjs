@@ -3,7 +3,24 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { localLibrary, localVideo } from "../library.mjs";
+import { localLibrary, localVideo, reelExports } from "../library.mjs";
+test("Studio copies stay independent and do not duplicate project cards", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "studio-copies-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const source = "samples/Cast/Meet-the-cast.mp4";
+  const save = copies => copies.save(source, "Series / demo?", "demo");
+  const first = save(reelExports(folder));
+  const copies = reelExports(folder);
+  assert.equal(save(copies), first);
+  assert.equal(path.dirname(first), folder);
+  assert.equal(fs.readdirSync(folder).length, 1);
+  const library = localLibrary(folder, null, copies);
+  assert.deepEqual(await library.list(), { videos: [], skipped: [] });
+  fs.writeFileSync(first, "user edit");
+  assert.notEqual(save(copies), first);
+  assert.equal(fs.readFileSync(first, "utf8"), "user edit");
+  assert.deepEqual((await library.list()).skipped, [path.basename(first)]);
+});
 test("Local Reel refresh skips broken files and never exposes unrelated files", async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "studio-library-"));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));

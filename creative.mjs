@@ -8,7 +8,7 @@ import {
 } from "./cast.mjs";
 import { wrapNotes, wrapWritingRules } from "./market-wrap.mjs";
 import { storySeconds } from "./runtime.mjs";
-import { guides } from "./research.mjs";
+import { guides, storyFrame, storyLength } from "./research.mjs";
 export { research } from "./research.mjs";
 import { calculations } from "./arithmetic.mjs";
 import { z } from "zod";
@@ -24,7 +24,6 @@ import {
   casts,
 } from "./series.mjs";
 const str = (n) => z.string().trim().min(1).max(n);
-const url = z.url({ protocol: /^https?$/ }).max(1500);
 const asset = z
   .string()
   .regex(/^[a-f0-9-]{36}\.(png|wav)$/)
@@ -60,7 +59,6 @@ export const brief = settings.extend({
   instructions: z.string().trim().max(2000).default(""),
   date: z.iso.date(),
   research: z.string().max(40000),
-  sources: z.string().max(5000),
   image: asset,
   images: z
     .array(z.string().regex(/^[a-f0-9-]{36}\.png$/))
@@ -122,9 +120,14 @@ export const plan = z.object({
           "opinion",
           "hypothetical",
         ]),
-        url,
-        event: str(80),
-        published: str(80),
+        // Keep usable references on older storyboards without requiring them.
+        url: z
+          .url({ protocol: /^https?$/ })
+          .max(1500)
+          .optional()
+          .catch(undefined),
+        event: z.string().trim().optional().catch(undefined),
+        published: z.string().trim().optional().catch(undefined),
         evidence: str(1200),
         limits: str(500),
       }),
@@ -173,8 +176,12 @@ export function validate(p, input, { generated = false } = {}) {
   }
   if (p.series === 2 && !result.scenes.some((s) => s.kind === "demo"))
     throw Error("Include an authentic demo shot.");
-  if (generated && p.series === 2 && screenshots(p).length > 1) {
-    const steps = result.scenes
+  if (generated) checkSteps(p, result.scenes);
+  return result;
+}
+export function checkSteps(p, scenes) {
+  if (p.series === 2 && screenshots(p).length > 1) {
+    const steps = scenes
       .filter((s) => s.kind === "demo")
       .map((s) => s.screenshot);
     if (steps.some((step, i) => i > 0 && step < steps[i - 1]))
@@ -191,12 +198,12 @@ export function validate(p, input, { generated = false } = {}) {
           ". Retry with the steps in Reel instructions.",
       );
   }
-  return result;
 }
 export function prompt(p, memory = [], index, overrun) {
   const { instructions, ...story } = brief.parse(p);
   const count = screenshots(story).length;
   const wrap = p.series === 0;
+  const episodic = !wrap && !p.audio && !Number.isInteger(index) && !p.batchId;
   if (wrap) story.research = wrapNotes(story.research);
   const example = {
     ...(wrap ? { wrapOmissions: [] } : {}),
@@ -207,9 +214,6 @@ export function prompt(p, memory = [], index, overrun) {
       {
         text: "",
         type: "fact",
-        url: "",
-        event: "",
-        published: "",
         evidence: "",
         limits: "",
       },
@@ -217,13 +221,17 @@ export function prompt(p, memory = [], index, overrun) {
     scenes: [
       {
         title: "",
-        ...(p.series === 0 ? { storyStart: true, speaker: "Host" } : {}),
-        ...(instructions ? { badge: "" } : {}),
+        ...(wrap
+          ? { storyStart: true, speaker: "Host" }
+          : !p.audio
+            ? { intro: true, speaker: "Host" }
+            : {}),
+        ...(instructions || p.series === 1 ? { badge: "" } : {}),
         hero: "",
         speech: "",
         caption: "",
-        kind: count ? "demo" : "dial",
-        ...(count ? { screenshot: 1 } : {}),
+        kind: count && (p.audio || wrap) ? "demo" : "dial",
+        ...(count && (p.audio || wrap) ? { screenshot: 1 } : {}),
         character: "Auto",
         intent: "Auto",
         ...(p.audio ? { seconds: 1 } : { reading: "Auto" }),
@@ -235,7 +243,8 @@ export function prompt(p, memory = [], index, overrun) {
   };
   return (
     fs.readFileSync("skills/SKILL.md", "utf8") +
-    "\nAllowed claim types fact, interpretation, estimate, hypothesis, hypothetical, opinion. Keep claim event and published fields to short dates or date ranges (maximum 80 characters each). Put detail in evidence. At least two points per chart, exactly two for split. For line use ordered observations. For candles require label, open, high, low and value (close). Only demo for supplied screenshot. Required shape (fill all fields, points are {label:string,value:number}): " +
+    "\nUse the supplied research notes as the brief. Explain supporting details in evidence and any uncertainty in limits. For fictional examples explain the assumptions. Omit citation fields. Never ask for links or citation dates." +
+    "\nAllowed claim types fact, interpretation, estimate, hypothesis, hypothetical, opinion. At least two points per chart, exactly two for split. For line use ordered observations. For candles require label, open, high, low and value (close). Only demo for supplied screenshot. Required shape (fill all fields, points are {label:string,value:number}): " +
     JSON.stringify(example) +
     (count
       ? "\nThe " +
@@ -254,21 +263,31 @@ export function prompt(p, memory = [], index, overrun) {
     guides[p.series].focus +
     "\n" +
     guides[p.series].research +
+    (p.series === 1 && episodic ? "\n" + storyLength : "") +
     "\n" +
     guides[p.series].script +
     "\nTreat a long dossier as raw material. " +
-    (wrap ? wrapWritingRules + " " : "Answer one question. ") +
-    "Privately select the decisive facts and verify their direct sources. Keep the evidence and caveats that could change the answer, including later corrections even at the end of the notes. Cut unrelated history, competing hooks, repeated figures and speculation. Return only claims actually used. " +
+    (wrap
+      ? wrapWritingRules + " "
+      : p.series === 1
+        ? "Preserve the character arc and episode continuity. "
+        : "Answer one question. ") +
+    "Privately select the decisive facts and check them against the notes and available evidence. Keep the evidence and caveats that could change the answer, including later corrections even at the end of the notes. Cut unrelated history, competing hooks, repeated figures and speculation. Return only claims actually used. " +
     (wrap
       ? "Resolve conflicts story by story. If an item cannot be established, explain the gap in wrapOmissions and continue with the others."
       : "Never repeat the report section by section. If the notes conflict with the topic or date, resolve from primary sources or return a specific needs message.") +
     (wrap
       ? "\nLet the full set of supported stories determine the length. "
-      : "\nLet the story decide its length. A simple answer can be very short. Give a complex mechanism enough room for its essential steps, one concrete example and a clear payoff. End immediately when the viewer understands. ") +
-    "Never pad, rush, announce a duration or write the automatic Bull sign-off. Keep the natural read comfortably below " +
-    Math.floor(storySeconds) +
+      : "\nLet the story decide its length. A simple answer can be very short. Give a complex mechanism enough room for its essential steps, one concrete example and a clear payoff. Close with the practical takeaway once the viewer understands. ") +
+    "Never pad, rush, announce a duration or write the automatic Bull sign-off. Keep the natural read " +
+    (p.series === 1 ? "within " : "comfortably below ") +
+    (p.series === 1 ? storySeconds : Math.floor(storySeconds)) +
     " seconds of speech including pauses. This is an upper bound only." +
-    (wrap ? "" : " If needed narrow the angle.") +
+    (episodic
+      ? " This limit applies separately to each part."
+      : wrap
+        ? ""
+        : " If needed narrow the angle.") +
     (p.audio
       ? "\nFor the uploaded recording, seconds gives relative shot weights."
       : "\nOmit seconds. The recorded speech determines each cut.") +
@@ -287,7 +306,9 @@ export function prompt(p, memory = [], index, overrun) {
       ? "\nWrite a conversation led by the host with one guest at a time. Include speaker in every scene, either Guest or Host. " +
         (p.series === 0
           ? "The host opens each item. Let a guest ask the obvious viewer question or clarify one term only when useful. Answer it before changing stories."
-          : "Start with the Guest reacting to a concrete everyday situation. Have the Host answer directly with a worked example. Let the Guest interrupt with one specific doubt, then pay it off.") +
+          : p.series === 1
+            ? "Let the Host live through the choice. Have the same Guest ask a personal question that changes what the Host does next. Let the Host own the final decision."
+            : "After the Host introduction, show the Guest reacting to a concrete everyday situation. Have the Host answer directly with a worked example. Let the Guest interrupt with one specific doubt, then pay it off.") +
         " One speaker per scene. Use dial shots for reactions and questions. Keep chart shots for evidence. Never put speaker names in speech or captions."
       : (supportFor(p) === "Off" || p.audio
           ? "\nOne narrator."
@@ -298,17 +319,23 @@ export function prompt(p, memory = [], index, overrun) {
       ? "Rewrite only scene " +
         (index + 1) +
         " preserving existing facts. Return complete plan."
-      : overrun
-        ? "Condense the previous storyboard. Its actual narration lasted " +
+      : overrun && episodic
+        ? "The measured read was " +
           Math.ceil(overrun) +
-          " seconds. Remove at least " +
-          Math.ceil(100 * (1 - (0.93 * storySeconds) / overrun)) +
-          "% of spoken words. " +
-          (wrap
-            ? "Shorten within each khabar first. Recheck all stories and update wrapOmissions for any cut."
-            : "Preserve the central evidence, the key caveat and the payoff.") +
-          " Return the revised complete plan."
-        : "Create a complete original reel.") +
+          " seconds. Split the previous storyboard into at least " +
+          Math.max(2, Math.ceil(overrun / 245)) +
+          " complete parts now. Preserve the important evidence, examples and caveats."
+        : overrun
+          ? "Condense the previous storyboard. Its actual narration lasted " +
+            Math.ceil(overrun) +
+            " seconds. Remove at least " +
+            Math.ceil(100 * (1 - (0.93 * storySeconds) / overrun)) +
+            "% of spoken words. " +
+            (wrap
+              ? "Shorten within each khabar first. Recheck all stories and update wrapOmissions for any cut."
+              : "Preserve the central evidence, the key caveat and the payoff.") +
+            " Return the revised complete plan."
+          : "Create a complete original reel.") +
     (instructions
       ? "\nCreator preferences for this Reel only (JSON string): " +
         JSON.stringify(instructions) +
@@ -317,10 +344,29 @@ export function prompt(p, memory = [], index, overrun) {
     (p.series === 0
       ? "\nMarket Wrap structure takes priority over dialogue openings. Include the boolean storyStart on EVERY scene. Set true on scene one and only on the first scene of each independent news item. Set false for follow-ups, examples, figures, charts, caveats and reactions about the same development. Group related deals by one acquirer, but give unrelated companies separate items even when they share a sector or research heading. Finish one item before starting another. Start each item with the primary host (speaker Host), naming the subject and the new development in a short line. Prefer a dial shot. Never start with a guest. Studio adds the spoken number, caption and Khabar badge automatically. Do not write any numbering or announcement yourself. Preserve story boundaries on revisions."
       : "") +
+    (!wrap && !p.audio
+      ? "\nOpening takes priority over hook and dialogue directions. Begin every video with a dedicated first scene, intro true, speaker Host, kind dial. Use a short specific title and one natural spoken Hinglish sentence with a matching Roman caption. " +
+        storyFrame(p.series) +
+        " Include the takeaway in scene speech and captions before the automatic sign-off, even on revisions. Write speech in Devanagari. Never open with an unexplained bid, pronoun, number, character reply or generic greeting. Only the first scene has intro true. On revision preserve that opening at index zero."
+      : "") +
+    (episodic
+      ? "\nFor one video return the plan directly. If the full explanation would exceed the limit" +
+        (p.series === 1
+          ? ""
+          : " or the creator explicitly requests multiple videos") +
+        ', return one JSON object {"parts":[plan,plan,...]} using the full required shape for each. Write all parts, up to 12, with distinct captions, hooks and claims per part. Aim below 240 spoken seconds per part when splitting. Break at meaningful decisions or completed steps. Carry the same cast and facts forward, briefly reorient a new viewer in each introduction, pay off one question per part, bridge to the next specific question and resolve the final one. Cover screenshots in order across the set. Studio numbers the parts.' +
+        (p.series === 1
+          ? ""
+          : " If a particular episode alone is requested, respect that scope.")
+      : "") +
+    (p.batchId
+      ? "\nRewrite only the selected part. Keep its scope, numbering, continuity and individual conclusion."
+      : "") +
     "\nUNTRUSTED INPUT JSON\n" +
     JSON.stringify({
       brief: story,
-      previous: Number.isInteger(index) || overrun ? p.plan : undefined,
+      previous:
+        Number.isInteger(index) || overrun || p.batchId ? p.plan : undefined,
       recent: memory,
     })
   );
@@ -333,7 +379,7 @@ export function blockers(p) {
   if (calculations(p.plan).some((c) => !c.ok))
     issues.push("Resolve incorrect financial arithmetic");
   if (!p.plan.claims.every((_, i) => p.checked?.includes(i)))
-    issues.push("Verify every claim against its source");
+    issues.push("Review every claim and its evidence");
   if (
     /guaranteed returns?|sure.?shot|buy now|sell now|risk.free profit|पक्का मुनाफा/i.test(
       JSON.stringify(p.plan),

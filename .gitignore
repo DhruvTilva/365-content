@@ -13,3 +13,7 @@ __pycache__/
 
 # Local videos added to the Library
 /reels/
+client_secret*.json
+google-drive.protected*
+
+google-drive-client.json

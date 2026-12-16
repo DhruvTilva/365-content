@@ -997,3 +997,44 @@ details.support-picker {
   color: var(--ink);
   margin-left: 4px;
 }
+
+.shared-picker {
+  width: min(520px, 92vw);
+  max-height: 90vh;
+  padding: 24px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+}
+.shared-picker::backdrop {
+  background: #050812bf;
+}
+.shared-picker h2 {
+  margin-top: 0;
+}
+.shared-files {
+  margin: 16px 0;
+  padding: 18px;
+}
+.shared-files strong {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+.shared-files select {
+  max-width: 100%;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.shared-files details {
+  margin: 14px 0 0;
+}
+.shared-files p,
+.shared-picker p {
+  overflow-wrap: anywhere;
+}
+
+.shared-picker p a {
+  display: inline;
+  padding: 0;
+}

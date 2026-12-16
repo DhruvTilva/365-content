@@ -13,17 +13,20 @@ if not exist "data\.series-voices-v4" (
  call npm run setup || goto failed
  echo ready>data\.series-voices-v4
 )
-if not exist "data\.series-build-v4" (
+if not exist "data\.notes-build-v15" (
  call npm run build || goto failed
- echo ready>data\.series-build-v4
+ echo ready>data\.notes-build-v15
 )
 if not exist "dist\index.html" (
  call npm run build || goto failed
 )
-curl.exe -fsS http://127.0.0.1:3650/api/state >nul 2>&1 && (
+set "PORT=3650"
+powershell.exe -NoProfile -File "%~dp0tools\prepare-studio.ps1"
+if "%errorlevel%"=="2" (
  start "" "http://127.0.0.1:3650"
  exit /b 0
 )
+if errorlevel 1 goto failed
 node server.mjs --open
 if errorlevel 1 goto failed
 exit /b 0
