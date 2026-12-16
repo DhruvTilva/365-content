@@ -77,14 +77,30 @@ try {
   await call(path, { action: "resume" });
   let p = await wait("Review");
   assert.equal(p.output.width, 540);
-  const count = () =>
-    fs.readdirSync("data/" + id).filter((x) => x.endsWith(".mp4")).length;
-  const initial = count();
+  const clips = (output) =>
+    fs
+      .readFileSync(
+        "data/" + id + "/" + output.file.replace(/\.mp4$/, ".txt"),
+        "utf8",
+      )
+      .trim()
+      .split(/\r?\n/);
+  const before = clips(p.output);
+  const total = p.plan.scenes.length;
+  assert.equal(before.length, total + 1);
+  const oldMovie = p.output.file;
   p.plan.scenes[2].title = "A changed shot";
   await call(path, { ...p, action: "render" });
   p = await wait("Review");
-  assert.equal(count() - initial, 2);
-  console.log("Manual JSON, resume, one changed shot and new export passed");
+  const after = clips(p.output);
+  assert.equal(after.length, before.length);
+  assert.notEqual(p.output.file, oldMovie);
+  assert(Math.abs(p.output.duration - p.output.outroStart - 2.7) < 0.001);
+  assert.deepEqual(
+    after.flatMap((name, i) => (name === before[i] ? [] : [i])),
+    [2, total],
+  );
+  console.log("Manual JSON, resume, scene reuse and refreshed outro passed");
 } finally {
   server?.kill();
 }

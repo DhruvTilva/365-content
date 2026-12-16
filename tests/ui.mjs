@@ -20,7 +20,11 @@ try {
     v.muted = true;
     await v.play();
   });
-  await page.waitForTimeout(600);
+  await page.waitForFunction(
+    () => document.querySelector("video")?.currentTime > 0.15,
+    null,
+    { timeout: 15000 },
+  );
   assert(await page.locator("video").evaluate((v) => v.currentTime > 0));
   const d = page.waitForEvent("download", { timeout: 5000 });
   await page.getByText("MP4", { exact: true }).click();

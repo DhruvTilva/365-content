@@ -7,3 +7,11 @@ Live Claude Pro login was unavailable. Manual import tested using the same JSON 
 
 ## 16 December 2026 - voice revision
 17 unit checks passed. Chrome exercised a cached line, a fresh alternative take, voice and pace changes, all seven sample players, downloads and mobile navigation. Three 30-second readings of the same explanation were rendered, plus three market and history revisions. Compared the audio by listening. Inaya occasionally elided Hindi syllables on the dense market script, so those scripts were rendered with M4 or F5 for review. Timing follows actual speech. The original drafts remain intact. Updated setup was verified locally with cached weights. No cross-PC verification of the additional runtimes.
+
+## 16 December 2026 - Terminal365 branding
+Checked the local homepage and tour and adapted the ending for vertical reels. Used a dashboard capture from the homepage for the Terminal365 Hacks walkthrough. Five separate 1080p drafts are in Review. Verified both 81-frame ending previews. The 19 unit checks, production build, TypeScript check, Studio, voice and branding browser checks passed. The recovery test verified that a scene edit rebuilt the edited clip and the montage while reusing other scenes. The new build was tested on this PC only.
+
+## 16 December 2026 - series narration and motion
+Five new 1080p review drafts in samples/Series use the new voice selection and animated phrase captions. Inspected contact sheets, voice excerpts, all ten series auditions, metadata and subtitle files. The timeline retains the historical years it explains. The source date, shot counter, generic series heading and narration credit are absent from the picture. Publish includes the credit in copied post text. Keep that text with the media.
+
+The setup asset checks, build, TypeScript, 22 unit checks and cancellation, resume and shot reuse integration test passed on this PC. Chrome covered all ten auditions, gender and series changes, preview, another take, legacy voice mapping, copy caption, playback, download, theme, outro seeking and mobile layout. No platform post was made. Timing of phrase captions is estimated from text lengths and speech energy. Full human editorial and speech review is still pending.

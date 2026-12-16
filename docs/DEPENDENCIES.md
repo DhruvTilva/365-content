@@ -27,6 +27,7 @@ Consult installed notices before redistribution. Optional platform packages incl
 | @ffprobe-installer/win32-x64 | 5.1.0 | GPL-3.0 |
 | @fontsource-variable/inter | 5.3.2 | OFL-1.1 |
 | @fontsource/barlow-condensed | 5.3.1 | OFL-1.1 |
+| @fontsource/dm-sans | 5.3.1 | OFL-1.1 |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |
 | @lukeed/ms | 2.0.2 | MIT |
 | @napi-rs/canvas | 1.2.1 | MIT |

@@ -34,10 +34,11 @@ import {
   series,
   defaults,
   weights,
-  voices,
-  modern,
-  voiceNames,
-  rates,
+  genders,
+  delivery,
+  genderOf,
+  postCaption,
+  disclosure,
 } from "../series.mjs";
 const descriptions = [
   "Follow the session",
@@ -123,32 +124,30 @@ function CheckBox({ children, value, set }) {
     </label>
   );
 }
+function voiceForm(v) {
+  return { ...v, voice: genderOf(v.voice), pace: "Conversational" };
+}
 function VoiceControls({ v, set }) {
   return v.audio ? (
     <p>Using your recording at its original speed.</p>
   ) : (
-    <>
-      <label>
-        Narrator
-        <select
-          value={v.voice}
-          onChange={(e) => set({ ...v, voice: e.target.value })}
-        >
-          {voices.map((x) => (
-            <option key={x} value={x}>
-              {voiceNames[x] || "Classic · " + x}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Field
-        label="Speaking pace"
-        k="pace"
-        options={Object.keys(rates)}
-        v={{ ...v, pace: v.pace || "Conversational" }}
-        set={set}
+    <Field v={v} set={set} label="Narrator" k="voice" options={genders} />
+  );
+}
+function Audition({ voice, index }) {
+  return (
+    <div className="audition">
+      <p>
+        <strong>Voice preview</strong> · {delivery[index].tone}
+      </p>
+      <audio
+        controls
+        preload="metadata"
+        key={voice + "-" + index}
+        aria-label={series[index] + " · " + voice}
+        src={"/voice/" + voice + "-" + index}
       />
-    </>
+    </div>
   );
 }
 function Listen({ v, s, set }) {
@@ -169,6 +168,7 @@ function Listen({ v, s, set }) {
     try {
       const x = await api("voice-preview", {
         ...Object.fromEntries(Object.keys(defaults).map((k) => [k, v[k]])),
+        series: v.series,
         speech: s.speech,
         take,
       });
@@ -189,7 +189,7 @@ function Listen({ v, s, set }) {
           <AudioLines />
           {busy ? "Preparing…" : "Hear this line"}
         </Button>
-        {modern.includes(v.voice) && (
+        {genders.includes(v.voice) && (
           <Button
             disabled={busy}
             onClick={() => listen(((s.take || 0) + 1) % 1000)}
@@ -200,11 +200,8 @@ function Listen({ v, s, set }) {
       </div>
       {err && <p>{err}</p>}
       {url && <audio controls autoPlay src={url} />}
-      {modern.includes(v.voice) && (
-        <p>
-          AI-generated voice · Take {(s.take || 0) + 1}. Render edits to use
-          this take.
-        </p>
+      {genders.includes(v.voice) && (
+        <p>Take {(s.take || 0) + 1}. Render edits to use this take.</p>
       )}
     </>
   );
@@ -241,6 +238,9 @@ function Options({ v, set, editor = false }) {
         />
         {!editor && <VoiceControls v={v} set={set} />}
       </div>
+      {!editor && v.series != null && !v.audio && (
+        <Audition voice={v.voice} index={v.series} />
+      )}
       <p>
         Timing follows narration. The Terminal365 outro adds 2.7 seconds. Auto
         and Paper end in light mode. Midnight ends in dark mode.
@@ -341,17 +341,19 @@ function App() {
     go("Project");
   };
   const create = (series = 0, q: any = {}) => {
-    F({
-      ...db.settings,
-      series,
-      topic: "",
-      date: today(),
-      research: "",
-      sources: "",
-      ...q,
-      id: undefined,
-      plan: undefined,
-    });
+    F(
+      voiceForm({
+        ...db.settings,
+        series,
+        topic: "",
+        date: today(),
+        research: "",
+        sources: "",
+        ...q,
+        id: undefined,
+        plan: undefined,
+      }),
+    );
     go("Create");
   };
   const action = (fn) => async () => {
@@ -404,7 +406,7 @@ function App() {
           <b /> Local workspace
           <br />
           <small>
-            {db.settings.provider} · {db.settings.voice}
+            {db.settings.provider} · {genderOf(db.settings.voice)}
           </small>
         </div>
       </aside>
@@ -422,7 +424,6 @@ function App() {
             </button>
           )}
           <div>
-            <span>{today()} &nbsp; IST</span>
             <button
               className="theme"
               aria-label="Switch studio theme"
@@ -719,7 +720,7 @@ function Create({ v, set, projects, update, action, copy, pending }) {
   );
 }
 function Settings({ db, action, update }) {
-  const [v, set] = state(db.settings),
+  const [v, set] = state(voiceForm(db.settings)),
     [a, A] = state<any>();
   return (
     <>
@@ -748,11 +749,17 @@ function Settings({ db, action, update }) {
             Claude Pro uses copy and import. No API key required. Local files
             stay in the data folder. Instagram posting is manual.
           </p>
-          <h2>Voice auditions</h2>
+          <h2>Series previews</h2>
           <p>
-            Try Inaya for casual Hinglish or M4 and F5 for a more measured read.
-            Check names and numbers in the scene preview.
+            Choose Male or Female in production defaults to hear each series.
+            These samples use synthesized speech.
           </p>
+          {series.map((name, index) => (
+            <div key={name}>
+              <strong>{name}</strong>
+              <Audition voice={v.voice} index={index} />
+            </div>
+          ))}
           <div className="flex">
             <a
               href="https://huggingface.co/Indus-Labs/indus-pocket-tts/blob/main/LICENSE.md"
@@ -769,16 +776,6 @@ function Settings({ db, action, update }) {
               Supertone · OpenRAIL-M
             </a>
           </div>
-          <p>
-            AI-generated speech. The first three voices read the same excerpt at
-            the conversational pace.
-          </p>
-          {voices.map((v) => (
-            <label key={v}>
-              {voiceNames[v] || "Classic · " + v}
-              <audio controls src={"/voice/" + v} />
-            </label>
-          ))}
         </section>
       </div>
     </>
@@ -786,7 +783,7 @@ function Settings({ db, action, update }) {
 }
 
 function Editor({ p, create, update, action, pending, copy, db }) {
-  const [v, V] = state(p),
+  const [v, V] = state(voiceForm(p)),
     [plan, S] = state(p.plan),
     [i, I] = state(0),
     [tab, T] = state("Scenes"),
@@ -922,6 +919,7 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                     <p>{s.direction}</p>
                     <div className="grid">
                       <VoiceControls v={v} set={V} />
+                      {!v.audio && <p>{delivery[v.series].tone}</p>}
                     </div>
                     <div className="grid">
                       <Field label="Headline" v={s} set={set} k="title" />
@@ -1183,6 +1181,12 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                       label="Instagram caption"
                       rows={5}
                     />
+                    {!p.audio && (
+                      <p>
+                        Copy caption includes “{disclosure}” Keep this line with
+                        the post.
+                      </p>
+                    )}
                     <Button onClick={act("caption", { caption: plan.caption })}>
                       Save caption and reset review
                     </Button>
@@ -1193,7 +1197,9 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                     >
                       Copy storyboard JSON
                     </Button>
-                    <Button onClick={action(() => copy(plan.caption))}>
+                    <Button
+                      onClick={action(() => copy(postCaption(p, plan.caption)))}
+                    >
                       <Copy /> Copy caption
                     </Button>
                     <p>

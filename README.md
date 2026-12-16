@@ -1,9 +1,16 @@
 # Terminal365 AI Media Studio
 
-## Conversational narration
-Choose Inaya for an expressive Hinglish read, M4 for a warm male read or F5 for a measured female read. Classic voices remain available. In the Scenes tab, change Narrator and Speaking pace, then click Hear this line. Another take changes just the selected delivery. Save with Render edits. Narrator and pace apply to the whole project. Existing projects keep their original selection. Review pronunciations, especially names, Hindi conjuncts, amounts, percentages and English phrases. Change the spoken text or pronunciation dictionary as needed. Captions are independent.
+## Terminal365 branding
+New renders finish with a 2.7-second portrait adaptation of the homepage tour. The animation and chime start after the narration. Select Auto or Paper for the light ending, or Midnight for the dark ending. Studio remembers your interface theme separately. Use Preview Terminal365 outro in a rendered project to jump to the ending.
 
-The requested duration is a target. Small differences are absorbed into pauses. Larger differences follow the spoken audio, keeping voices at the selected pace. Add or remove words to hit an exact length. Your uploaded narration overrides synthesis and is never sped up. New projects start with the background music off. The generated voice label must stay visible on AI-narrated videos. See docs/VOICE.md for attribution.
+Earlier exports keep their original appearance. Use Render edits to create a new version. The five branded drafts and two standalone outro previews are in the samples/Terminal365 folder on the production PC. The portable source ZIP excludes these files and the local project inputs used by tools/brand-samples.mjs.
+
+## Conversational narration
+Select Female or Male. Studio chooses the speaker, synthesis speed and pause length from the content series. Use the audio player in Create or compare all five series in Settings. In Scenes, Hear this line uses the same voice as the render. Another take changes one delivery. Render edits applies the selected narrator to the whole film. Older projects keep their existing exports. Editing an older storyboard in Studio maps its voice to the corresponding gender and applies the new series direction.
+
+The requested duration is a target. Edit the wording if an exact length is important. An uploaded recording keeps its original timing. For generated speech, short animated captions use estimated phrase boundaries adjusted to quiet points. Check them by ear. With uploaded audio, captions follow the scene weights. Dates, shot counters and production credits stay out of the picture. Keep essential historical context with the post. Use Copy caption in Publish to include the narration disclosure. The MP4 also carries it in metadata. Keep it with shared excerpts. See docs/VOICE.md for attribution.
+
+Five review drafts, each with MP4, cover, SRT and Caption.txt, are in samples/Series on the production PC. Regenerating them with tools/series-samples.mjs requires the local branded project inputs and dashboard image. These assets are excluded from the portable source ZIP.
 
 The updated launcher installs additional speech models and CPU PyTorch locally on first use. Reserve several GB for the model, dependencies and caches. Network access is only needed for initial speech setup. If updating from an earlier version, close the old server before launching the new one.
 

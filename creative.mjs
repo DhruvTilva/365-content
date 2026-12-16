@@ -1,7 +1,7 @@
 import { calculations } from "./arithmetic.mjs";
 import { z } from "zod";
 import fs from "node:fs";
-import { series, voices } from "./series.mjs";
+import { series, voices, delivery, postCaption } from "./series.mjs";
 const str = (n) => z.string().trim().min(1).max(n);
 const url = z.url({ protocol: /^https?$/ }).max(1500);
 const asset = z
@@ -87,6 +87,10 @@ export const plan = z.object({
 });
 export function validate(p, input) {
   const result = plan.parse(input);
+  if (postCaption(p, result.caption).length > 2200)
+    throw Error(
+      "Shorten the post caption to leave room for the narration credit.",
+    );
   for (const s of result.scenes) {
     if (s.kind === "demo" && !p.image)
       throw Error("Upload an authentic product screenshot.");
@@ -167,6 +171,8 @@ export function prompt(p, memory = [], index) {
     JSON.stringify(example) +
     "\n" +
     prompts[p.series] +
+    "\nDelivery for this series: " +
+    delivery[p.series].tone +
     "\n" +
     (Number.isInteger(index)
       ? "Rewrite only scene " +

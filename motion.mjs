@@ -70,7 +70,7 @@ export async function stage(p, s, i, w) {
     lo = Math.min(0, ...D.map((d) => d.value)),
     hi = Math.max(0, ...D.map((d) => d.value)),
     span = hi - lo || 1;
-  return (t, caption = s.caption, cover = false) => {
+  return (t, caption = s.caption, cover = false, cueAge = 12) => {
     c.save();
     c.scale(w / 1080, w / 1080);
     c.drawImage(plate, 0, 0, 1080, 1920);
@@ -78,44 +78,38 @@ export async function stage(p, s, i, w) {
       b = ease((t - 0.045) * 2.7),
       pulse = Math.sin(t * 5),
       cx = 494;
-    wordmark(c, 84, 225, 43, theme, 0.5 + 0.5 * pulse);
-    if (!p.audio) type("AI-generated voice", 440, 224, 26, mid, 255);
-    type(p.date, 928, 224, 28, mid, 270, "Body", "right");
-    line(84, 259, 932, 259, mid + "65");
-    type(p.label.toUpperCase(), 84, 324, 31, link, 670);
-    type(
-      String(i + 1).padStart(2, "0") +
-        " / " +
-        String(p.plan.scenes.length).padStart(2, "0"),
-      927,
-      324,
-      28,
-      mid,
-      152,
-      "Body",
-      "right",
-    );
-    let size = 95,
+    wordmark(c, 84, 230, 44, theme, 0.5 + 0.5 * pulse);
+    let size = i === 0 ? 124 : 108,
       words = wrap(s.title, size, 840);
     while (words.length > 2 && size > 46) {
       size -= 4;
       words = wrap(s.title, size, 840);
     }
     if (words.length > 2) throw Error("Headline too long");
-    words.forEach((v, k) =>
+    words.forEach((v, k) => {
+      const y = words.length === 1 ? 474 : 416 + k * size;
+      const enter = cover ? 1 : 0.54 + 0.46 * ease((t - k * 0.025) * 6);
+      c.save();
+      c.beginPath();
+      c.rect(68, y - size, 880, size * 1.23);
+      c.clip();
       type(
         v,
-        80 + (1 - a) * 65,
-        451 + k * size,
+        80,
+        y + (1 - enter) * size * 0.64,
         size,
         k === 1 ? link : ink,
         840,
         "Display",
-      ),
-    );
+      );
+      c.restore();
+    });
+    // A quick ink stroke settles below the headline.
+    const markY = words.length === 1 ? 520 : 456 + size;
+    line(86, markY, 86 + 158 * a, markY, accent, 10);
     c.save();
     c.translate(cx, 965 + (1 - a) * 28);
-    let zoom = 0.965 + 0.058 * t;
+    let zoom = 0.918 + 0.06 * b + 0.044 * t;
     c.scale(zoom, zoom);
     c.translate(-cx, -965);
     if (i === 0 && s.kind === "dial" && p.series === 1) {
@@ -132,12 +126,21 @@ export async function stage(p, s, i, w) {
       line(-356, 130, 356, 130, "#222831", 5);
       c.rotate(-0.11);
       box(85, 200, 310 * ease(t * 3), 70, "#b0392c");
-      type("FILE     /     01", 110, 250, 34, "#fff", 260);
+      type("ARCHIVE", 110, 250, 34, "#fff", 260);
       c.restore();
     } else if (i === 0 && s.kind === "dial" && p.series === 3) {
       for (let j of [-1, 1]) {
         let x = cx + j * (36 + 151 * b),
           y = 945 + 55 * j * Math.sin(t * 5);
+        // The two faces turn away from each other as they separate.
+        c.save();
+        c.translate(x, y);
+        c.scale(0.38 + 0.61 * b + 0.04 * pulse, 1);
+        c.rotate(j * (0.36 * (1 - b) + 0.075 * Math.cos(6 * t)));
+        x = 0;
+        y = 0;
+        for (let depth = 18; depth > 0; depth -= 3)
+          dot(-j * depth, depth / 2, 214, j > 0 ? "#153BA5" : "#A87522");
         dot(x, y, 222, bg);
         dot(x, y, 215, j > 0 ? accent : "#eac36c");
         dot(x, y, 198, bg);
@@ -152,16 +155,62 @@ export async function stage(p, s, i, w) {
           "Body",
           "center",
         );
+        c.restore();
       }
       type(s.hero, cx, 1330, 100, ink, 730, "Display", "center");
     } else if (i === 0 && s.kind === "dial" && p.series === 4) {
-      for (let j = 0; j < 14; j++) {
-        let width = 380 + 325 * Math.cos(j * 0.56 + t * 3),
-          y = 655 + j * 48;
-        box(90, y, width, 24, j % 2 ? red : accent);
+      // A moving lens enlarges the clue without inventing market data.
+      const x = cx + 145 * Math.sin(5 * t) * (1 - b * 0.7),
+        y = 946 + 22 * pulse;
+      for (let j = -3; j <= 3; j++)
+        type(
+          s.hero,
+          cx,
+          980 + 98 * j,
+          100,
+          mid + "36",
+          800,
+          "Display",
+          "center",
+        );
+      line(x + 163, y + 166, x + 310, y + 310, accent, 78);
+      dot(x, y, 260, accent);
+      dot(x, y, 243, bg);
+      c.save();
+      c.beginPath();
+      c.arc(x, y, 237, 0, Math.PI * 2);
+      c.clip();
+      type(s.hero, cx, y + 49, 160, ink, 432, "Display", "center");
+      c.restore();
+    } else if (i === 0 && s.kind === "dial" && p.series === 2) {
+      // Expanding focus brackets lead into the live product walkthrough.
+      for (let j = 3; j >= 0; j--) {
+        const r = 212 + j * 43 + 16 * Math.sin(t * 6 - j * 0.6);
+        c.strokeStyle = accent + (j ? "45" : "ed");
+        c.lineWidth = j ? 3 : 8;
+        c.beginPath();
+        c.arc(cx, 941, r, t * 2 + j, t * 2 + j + Math.PI * (0.3 + b * 1.55));
+        c.stroke();
       }
-      box(284, 848, 639, 204, bg);
-      type(s.hero, 890, 997, 145, ink, 580, "Display", "right");
+      type(s.hero, cx, 984, 115, ink, 536, "Display", "center");
+      c.save();
+      c.translate(805 - 135 * b, 1250 - 142 * b + 12 * pulse);
+      c.rotate(-0.21);
+      c.fillStyle = ink;
+      c.strokeStyle = bg;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(20, 145);
+      c.lineTo(57, 103);
+      c.lineTo(102, 166);
+      c.lineTo(134, 143);
+      c.lineTo(90, 83);
+      c.lineTo(141, 66);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
     } else if (img) {
       const [fx, fy] = s.focus,
         zoom = 1 + 1.4 * ease(t * 0.95);
@@ -317,14 +366,6 @@ export async function stage(p, s, i, w) {
       }
       type(s.hero, cx, 975, 192, ink, 810, "Display", "center");
       line(95, 712, 95 + 825 * b, 712, accent, 5);
-      type(
-        "T365     /     " +
-          (i === p.plan.scenes.length - 1 ? "TAKEAWAY" : "IN FOCUS"),
-        95,
-        769,
-        28,
-        mid,
-      );
     } else if (i % 4 === 0) {
       c.save();
       c.translate(cx, 955);
@@ -378,18 +419,39 @@ export async function stage(p, s, i, w) {
     }
     c.restore();
     if (!cover) {
-      let cap = 49,
-        lines = wrap(caption, cap, 806);
-      while (lines.length > 3 && cap > 39) lines = wrap(caption, --cap, 806);
+      let cap = 74,
+        lines = wrap(caption, cap, 810);
+      while (lines.length > 2 && cap > 42) lines = wrap(caption, --cap, 810);
       if (lines.length > 3) throw Error("Shorten caption in scene " + (i + 1));
-      lines.forEach((v, k) =>
-        type(v, cx, 1434 + k * 60, cap, ink, 808, "Display", "center"),
-      );
-      box(84, 1612, 838, 5, mid + "33");
-      box(84, 1612, (838 * (i + t)) / p.plan.scenes.length, 5, accent);
+      const reveal = ease(cueAge / 5);
+      c.save();
+      c.translate(cx, 1490 + (1 - reveal) * 20);
+      const scale = 0.966 + 0.034 * reveal;
+      c.scale(scale, scale);
+      lines.forEach((v, k) => {
+        const y = (k - (lines.length - 1) / 2) * cap * 1.1 + cap * 0.34;
+        type(
+          v,
+          0,
+          y,
+          cap,
+          k === lines.length - 1 && lines.length > 1 ? link : ink,
+          810,
+          "Display",
+          "center",
+        );
+      });
+      c.restore();
     }
-    if (t > 0.96 && !cover && i + 1 < p.plan.scenes.length)
-      box(0, 1920 * ease((1 - t) / 0.04), 1080, 1920, accent);
+    // Cut on the voice. Use a short diagonal sweep only at major changes.
+    if (!cover && i % 3 === 2 && i + 1 < p.plan.scenes.length && t > 0.96) {
+      c.save();
+      c.translate(-380 + 1950 * ((t - 0.96) / 0.04), 960);
+      c.rotate(0.17);
+      box(-220, -1100, 270, 2200, accent);
+      box(72, -1100, 12, 2200, ink);
+      c.restore();
+    }
     c.restore();
     return cv;
   };

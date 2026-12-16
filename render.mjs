@@ -1,3 +1,5 @@
+import { captionCues } from "./captions.mjs";
+import { disclosure } from "./series.mjs";
 import { closing, outroFrames, chime } from "./brand.mjs";
 import { record, timing } from "./voice.mjs";
 import fs from "node:fs";
@@ -165,22 +167,28 @@ export async function render(p, progress, signal) {
       count = counts[i],
       end = (frame + count) / 30;
     times.push({ start, end });
-    subs.push(
-      i +
-        1 +
-        "\n" +
-        stamp(start) +
-        " --> " +
-        stamp(end - 0.03) +
-        "\n" +
-        s.caption +
-        "\n",
+    const cues = captionCues(
+      s.caption,
+      count,
+      audio[i]?.file,
+      (secs[i] * 30) / rate,
     );
+    for (const [k, cue] of cues.entries()) {
+      const stop = cues[k + 1]?.frame ?? count;
+      subs.push(
+        [
+          subs.length + 1,
+          stamp(start + cue.frame / 30) + " --> " + stamp(start + stop / 30),
+          cue.text,
+          "",
+        ].join("\n"),
+      );
+    }
     const shot = await stage(p, s, i, w);
     const key = hash([
       motionVersion,
       p.series,
-      !!p.audio,
+      cues,
       { ...s, speech: undefined, take: undefined },
       i,
       w,
@@ -189,8 +197,6 @@ export async function render(p, progress, signal) {
       p.style,
       p.color,
       p.image,
-      p.date,
-      p.label,
     ]);
     files.push(key + ".mp4");
     if (!i)
@@ -202,7 +208,10 @@ export async function render(p, progress, signal) {
     await encode(
       key,
       count,
-      (j) => shot(j / count),
+      (j) => {
+        const cue = cues.findLast((c) => c.frame <= j);
+        return shot(j / count, cue.text, false, j - cue.frame);
+      },
       "Rendering shot " + (i + 1),
     );
     frame += count;
@@ -224,7 +233,7 @@ export async function render(p, progress, signal) {
   await encode(ending, outroFrames, finish, "Terminal365 outro");
   files.push(ending + ".mp4");
   progress("Mixing audio", 0, 1);
-  const out = hash([files, p.audio, p.voice, audio, p.music, secs, rate, 5]);
+  const out = hash([files, p.audio, p.voice, audio, p.music, secs, rate, 6]);
   fs.writeFileSync(
     dir + out + ".txt",
     files.map((f) => "file " + f).join("\n"),
@@ -300,6 +309,7 @@ export async function render(p, progress, signal) {
     "128k",
     "-t",
     String(duration),
+    ...(p.audio ? [] : ["-metadata", "comment=" + disclosure]),
     "-movflags",
     "+faststart",
     dir + out + ".tmp.mp4",

@@ -36,10 +36,11 @@ class Inaya:
 
 
 class Supertonic:
-    """Supertonic 3 ONNX inference for the two licensed stock voices."""
+    """Supertonic 3 ONNX inference for the licensed stock voices."""
     rate = 44100
 
-    def __init__(self, voice):
+    def __init__(self, voice, speed):
+        self.speed = speed
         import onnxruntime as ort
 
         root = Path("voices/s3")
@@ -66,11 +67,11 @@ class Supertonic:
         seconds = self.infer("duration_predictor", **inputs, style_dp=self.styles["style_dp"]).item()
         if not .25 < seconds < 28:
             raise ValueError("Split the narration into shorter lines.")
-        frames = int(self.rate * seconds / 1.07)
+        frames = int(self.rate * seconds / self.speed)
         length = (frames + 3071) // 3072
         embedding = self.infer("text_encoder", **inputs, style_ttl=self.styles["style_ttl"])
         z = np.random.default_rng(24 + take).standard_normal((1, 144, length)).astype(np.float32)
-        steps = 8
+        steps = 12
         for i in range(steps):
             z = self.infer("vector_estimator", noisy_latent=z, text_emb=embedding,
                            style_ttl=self.styles["style_ttl"], text_mask=inputs["text_mask"],
@@ -98,9 +99,9 @@ def trim(wave, rate):
 if __name__ == "__main__":
     data = json.load(sys.stdin.buffer)
     voice = data["voice"]
-    if voice not in ("inaya", "M4", "F5"):
+    if voice not in ("inaya", "M1", "M2", "M3", "M4", "M5", "F1", "F2", "F3", "F5"):
         raise ValueError("Unknown voice")
-    engine = Inaya() if voice == "inaya" else Supertonic(voice)
+    engine = Inaya() if voice == "inaya" else Supertonic(voice, data["speed"])
     for text, take, output in data["lines"]:
         wave = trim(engine.generate(text, take), engine.rate)
         sf.write(output + ".tmp.wav", wave, engine.rate)

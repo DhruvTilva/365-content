@@ -17,7 +17,7 @@ import {
   validate,
   blockers,
 } from "./creative.mjs";
-import { series, defaults, weights, voices } from "./series.mjs";
+import { series, defaults, weights, genders } from "./series.mjs";
 import { record, speakingRate } from "./voice.mjs";
 import { render, ff, inspect } from "./render.mjs";
 const app = Fastify({ bodyLimit: 512000 }),
@@ -86,6 +86,11 @@ for (const id of [
   "brand-0",
   "brand-2",
   "brand-3",
+  "studio-4",
+  "studio-1",
+  "studio-0",
+  "studio-2",
+  "studio-3",
 ]) {
   const file = "data/" + id + ".json";
   if (fs.existsSync(file) && !all().some((p) => p.id === id)) {
@@ -404,7 +409,14 @@ app.get("/media/:id/:file", async (req, res) => {
 app.post("/api/voice-preview", async (req) => {
   if (busy || previewing)
     throw Error("Finish the current voice or video job first.");
-  const p = settings.parse(req.body);
+  const p = settings
+    .extend({
+      series: z
+        .int()
+        .min(0)
+        .max(series.length - 1),
+    })
+    .parse(req.body);
   const line = z
     .object({
       speech: z.string().trim().min(1).max(220),
@@ -450,7 +462,10 @@ app.get("/preview/:name", async (req, res) => {
   return res.sendFile(name, path.resolve("data/voice-cache"));
 });
 app.get("/voice/:name", async (req, res) => {
-  if (!voices.includes(req.params.name)) return res.code(404).send();
+  if (
+    !genders.some((g) => series.some((_, i) => req.params.name === g + "-" + i))
+  )
+    return res.code(404).send();
   return res.sendFile(req.params.name + ".wav", path.resolve("data"));
 });
 const address = await app.listen({ host, port });

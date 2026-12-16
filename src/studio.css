@@ -605,3 +605,16 @@ section:not(.title) {
   color: var(--link);
   font-size: 13px;
 }
+
+.audition {
+  margin: 10px 0 24px;
+  min-width: 0;
+}
+.audition audio {
+  width: 100%;
+  max-width: 420px;
+  height: 38px;
+}
+.audition p {
+  margin: 8px 0 12px;
+}

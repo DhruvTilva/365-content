@@ -3,13 +3,19 @@ setlocal
 cd /d "%~dp0"
 set "npm_config_cache=%CD%\.npm"
 where node >nul 2>&1 || goto missing
-if not exist "node_modules\.bin\vite.cmd" (
+if not exist "node_modules\.bin\vite.cmd" goto install
+if not exist "node_modules\@fontsource\dm-sans\files\dm-sans-latin-700-normal.woff" goto install
+goto setup
+:install
  call npm ci || goto failed
-)
-if not exist "data\.voice-studio-v2" (
+:setup
+if not exist "data\.series-voices-v4" (
  call npm run setup || goto failed
+ echo ready>data\.series-voices-v4
+)
+if not exist "data\.series-build-v4" (
  call npm run build || goto failed
- echo ready>data\.voice-studio-v2
+ echo ready>data\.series-build-v4
 )
 if not exist "dist\index.html" (
  call npm run build || goto failed

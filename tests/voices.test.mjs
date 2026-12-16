@@ -1,18 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defaults, modern } from "../series.mjs";
+import {
+  defaults,
+  genders,
+  delivery,
+  profile,
+  postCaption,
+  genderOf,
+} from "../series.mjs";
 import { timing, pronunciation, lineFor, speakingRate } from "../voice.mjs";
 import { inspect } from "../render.mjs";
 import { settings } from "../creative.mjs";
 test("New default and legacy projects can use the same editor", () => {
-  assert.equal(defaults.voice, "inaya");
+  assert.equal(defaults.voice, "Female");
+  assert.equal(genderOf("hm_psi"), "Male");
+  assert.equal(genderOf("inaya"), "Female");
   assert.equal(
     settings.parse({ ...defaults, voice: "hf_beta", pace: undefined }).pace,
     "Conversational",
   );
   assert.throws(() => settings.parse({ ...defaults, pace: "chipmunk" }));
-  for (const v of modern)
-    assert(+inspect("data/" + v + ".wav").format.duration > 2);
+  for (const voice of genders) {
+    const speakers = new Set();
+    for (const series of delivery.keys()) {
+      const [speaker] = profile({ voice, series });
+      speakers.add(speaker);
+      assert.equal(genderOf(speaker), voice);
+      assert(
+        +inspect("data/" + voice + "-" + series + ".wav").format.duration > 2,
+      );
+    }
+    assert.equal(speakers.size, 5);
+  }
 });
 test("Take variation changes the cached delivery without touching other lines", () => {
   const s = { speech: "NSE आज कैसा रहा?" };
@@ -35,9 +54,9 @@ test("Cut lengths preserve full spoken lines and add time for a question", () =>
       (n) => n / 30 >= 3.7 / a.rate && n / 30 < 3.7 / a.rate + 0.5,
     ),
   );
-  assert(a.rate < speakingRate({ ...p, pace: "Brisk" }));
-  assert(a.rate > speakingRate({ ...p, pace: "Relaxed" }));
-  const b = timing(p, scenes, Array(6).fill(4.5));
+  assert.equal(a.rate, speakingRate({ ...p, pace: "Brisk" }));
+  assert(speakingRate({ ...p, voice: "M4", pace: "Relaxed" }) < 1);
+  const b = timing(p, scenes, Array(6).fill(4.7 * a.rate));
   assert.equal(b.duration, 30);
   assert.equal(a.rate, b.rate);
 });
@@ -49,4 +68,14 @@ test("Recorded speech keeps its native timing", () => {
   );
   assert.equal(result.rate, 1);
   assert.equal(result.duration, 27);
+});
+
+test("Post copy retains a single disclosure for synthesis only", () => {
+  const copy = postCaption(defaults, "Details");
+  assert.match(copy, /AI-generated/);
+  assert.equal(postCaption(defaults, copy), copy);
+  assert.equal(
+    postCaption({ ...defaults, audio: "upload.wav" }, "Details"),
+    "Details",
+  );
 });

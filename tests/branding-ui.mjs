@@ -16,9 +16,10 @@ try {
   await page.locator(".card").first().click();
   await page.locator("video").evaluate((v) => (v.muted = true));
   await page.getByRole("button", { name: "Preview Terminal365 outro" }).click();
-  await page.waitForFunction(
-    () => document.querySelector("video").currentTime > 25,
-  );
+  await page.waitForFunction(() => {
+    const v = document.querySelector("video");
+    return v.currentTime > v.duration - 2.8;
+  });
   await page.waitForTimeout(1300);
   await page.screenshot({ path: "data/light-preview.jpg" });
   await button.click();
