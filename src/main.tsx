@@ -1,3 +1,6 @@
+import Guide from "./Guide";
+import Dashboard from "./Dashboard";
+import { screenshots } from "../screenshots.mjs";
 /// <reference types="vite/client" />
 import { calculations } from "../arithmetic.mjs";
 import React, { useState as state, useEffect as effect, useRef } from "react";
@@ -6,6 +9,7 @@ import {
   Sun,
   Moon,
   LayoutDashboard,
+  BookOpen,
   Clapperboard,
   Plus,
   Library,
@@ -46,19 +50,21 @@ import {
 } from "../runtime.mjs";
 import { intentions, intentFor, direction } from "../performance.mjs";
 import castDemo from "../samples/Cast/Meet-the-cast.mp4?url";
-import castSheet from "../assets/market-cast.png?url";
-import { roster, sceneCasts, suggestedCast, acting } from "../cast.mjs";
-import sampleProject from "../samples/Dialogue/project.json";
-import sampleFilm from "../samples/Dialogue/Stock-split.mp4?url";
-const sampleCover = "/sample-cover.jpg";
-import sampleVoice from "../samples/Dialogue/Stock-split.wav?url";
+import CastPortrait from "./CastPortrait";
+import {
+  roster,
+  portraitNames,
+  suggestedRoles,
+  supportFor,
+  acting,
+} from "../cast.mjs";
 import {
   series,
   defaults,
   weights,
   genders,
   formats,
-  casts,
+  sceneChoices,
   actorFor,
   castFor,
   dialogue,
@@ -70,13 +76,6 @@ import {
   disclosure,
   outroDisclosure,
 } from "../series.mjs";
-const descriptions = [
-  "Follow the session",
-  "Revisit a turning point",
-  "Show a real feature",
-  "Explain a concept",
-  "Connect the evidence",
-];
 const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(
     new Date(),
@@ -100,7 +99,10 @@ async function api(url, body?) {
   if (!r.ok) throw Error(data.error || "Request failed");
   return data;
 }
-const media = (p, k = "cover") => "/media/" + p.id + "/" + p.output[k];
+const media = (p, k = "cover") =>
+  p.local
+    ? "/local-video/" + p.id
+    : "/media/" + p.id + "/" + (p.output[k] ?? p.output.file);
 const Button = ({ children, onClick, primary = false, ...props }: any) => (
   <button className={primary ? "primary" : ""} onClick={onClick} {...props}>
     {children}
@@ -142,11 +144,12 @@ function Field({
     </label>
   );
 }
-function CheckBox({ children, value, set }) {
+function CheckBox({ children, value, set, disabled = false }) {
   return (
     <label className="check">
       <input
         type="checkbox"
+        disabled={disabled}
         checked={!!value}
         onChange={(e) => set(e.target.checked)}
       />
@@ -158,7 +161,10 @@ function voiceForm(v) {
   return {
     ...v,
     voice: genderOf(v.voice),
-    characters: v.characters ?? "Auto",
+    characters:
+      v.characters === "Bull & Bear" ? "Bull Bhai" : (v.characters ?? "Auto"),
+    supporting:
+      v.characters === "Bull & Bear" ? ["Bear Bhai"] : (v.supporting ?? "Auto"),
     castVoices: v.castVoices ?? false,
     format: v.format ?? "Auto",
     pace: v.pace ?? "Conversational",
@@ -205,67 +211,7 @@ function Audition({ voice, index }) {
     </div>
   );
 }
-function TryVoice({ v }) {
-  const [line, update] = state({
-    speech: delivery[v.series].sample,
-    speaker: "Host",
-    reading: "Auto",
-    take: 0,
-  });
-  return (
-    <details>
-      <summary>Try your own line</summary>
-      <p>
-        Hear your selected pace and pronunciation dictionary. This test stays
-        out of the script.
-      </p>
-      <Field
-        label="Test line"
-        v={line}
-        k="speech"
-        set={update}
-        area
-        maxLength={220}
-      />
-      {dialogue(v) && (
-        <Field
-          label="Test speaker"
-          v={line}
-          k="speaker"
-          set={update}
-          options={["Host", "Guest"]}
-        />
-      )}
-      <Field
-        label="Line delivery"
-        v={line}
-        k="reading"
-        set={update}
-        options={readings}
-      />
-      <Listen
-        key={JSON.stringify([
-          v.series,
-          v.voice,
-          v.format,
-          v.pace,
-          v.dictionary,
-          v.castVoices,
-          v.characters,
-          actorFor(v, line),
-          line.speaker,
-          line.speech,
-          line.reading,
-        ])}
-        v={v}
-        s={line}
-        set={update}
-        testing
-      />
-    </details>
-  );
-}
-function Listen({ v, s, set, testing = false }) {
+function Listen({ v, s, set }) {
   const [url, U] = state(""),
     [spoken, pronounced] = state(""),
     [busy, B] = state(false),
@@ -287,6 +233,9 @@ function Listen({ v, s, set, testing = false }) {
         series: v.series,
         speech: s.speech,
         speaker: s.speaker,
+        // Preview the already resolved speaker, including Auto hosts from the full plan.
+        characters: actorFor(v, s) ?? "Off",
+        supporting: "Auto",
         character: actorFor(v, s) ?? "Auto",
         reading: s.reading,
         take,
@@ -330,21 +279,87 @@ function Listen({ v, s, set, testing = false }) {
       {url && spoken !== s.speech && <p>Spoken as · {spoken}</p>}
       {url && <audio ref={releaseOnDetach} controls autoPlay src={url} />}
       {genders.includes(v.voice) && (
-        <p>
-          Take {(s.take || 0) + 1}.
-          {!testing && " Render edits to use this take."}
-        </p>
+        <p>Take {(s.take || 0) + 1}. Render edits to use this take.</p>
       )}
     </>
   );
 }
+function chooseHost(v, characters) {
+  const remaining = Array.isArray(v.supporting)
+    ? v.supporting.filter((name) => name !== characters)
+    : v.supporting;
+  return {
+    ...v,
+    characters,
+    supporting:
+      Array.isArray(remaining) && !remaining.length
+        ? "Off"
+        : (remaining ?? "Auto"),
+  };
+}
+
+function SupportingPicker({ v, set }) {
+  const support = supportFor(v);
+  const selected = Array.isArray(support) ? support : [];
+  const change = (supporting) => set({ ...v, supporting });
+  return (
+    <details className="support-picker">
+      <summary>
+        Supporting characters{" "}
+        <span>
+          {selected.length ? selected.join(", ") : support}
+          <ChevronDown />
+        </span>
+      </summary>
+      <div className="support-options">
+        {["Auto", "Off"].map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={support === mode}
+            onClick={() => change(mode)}
+          >
+            {mode}
+          </button>
+        ))}
+      </div>
+      <p>
+        Auto picks guests when useful. Choose names to limit the cast, or Off
+        for the host alone.
+      </p>
+      {selected.length === portraitNames.length - 1 &&
+        v.characters === "Auto" && (
+          <p>One character stays available to host.</p>
+        )}
+      <div className="support-list">
+        {portraitNames
+          .filter((name) => name !== v.characters)
+          .map((name) => (
+            <CheckBox
+              key={name}
+              disabled={
+                selected.length === portraitNames.length - 1 &&
+                !selected.includes(name)
+              }
+              value={selected.includes(name)}
+              set={(on) => {
+                const next = on
+                  ? [...selected, name]
+                  : selected.filter((n) => n !== name);
+                change(next.length ? next : "Off");
+              }}
+            >
+              {name}
+            </CheckBox>
+          ))}
+      </div>
+    </details>
+  );
+}
+
 function CastPicker({ v, set }) {
   const [showCastVideo, show] = state(false);
-  const auto = v.characters === "Auto";
-  const suggested =
-    auto && v.series != null
-      ? suggestedCast(v).slice(0, dialogue(v) ? 2 : 1)
-      : [];
+  const [host, guest] = suggestedRoles(v);
   return (
     <details
       className="cast-picker"
@@ -370,37 +385,24 @@ function CastPicker({ v, set }) {
         />
       )}
       <p>
-        {auto
-          ? "Auto chooses by topic, series and speaker."
-          : v.characters === "Off"
-            ? "Story characters are off."
-            : v.characters === "Bull & Bear"
-              ? "The pair appears on presenter shots."
-              : "Selected host · " + v.characters}
-        {suggested.length > 0 && " Suggested · " + suggested.join(" and ")}
+        {host
+          ? (v.characters === "Auto"
+              ? "Suggested host · "
+              : "Primary host · ") + host
+          : "Story characters are off."}
+        {guest && " · Possible guest · " + guest}
       </p>
       <div className="cast-grid">
-        {roster.map(({ name, role, x, y, width, height }) => (
+        {roster.map(({ name, role }) => (
           <button
             key={name}
             type="button"
             title={role}
             aria-label={name}
             aria-pressed={v.characters === name}
-            onClick={() => set({ ...v, characters: name })}
+            onClick={() => set(chooseHost(v, name))}
           >
-            <span
-              style={{
-                aspectRatio: width + "/" + height,
-                backgroundImage: "url(" + castSheet + ")",
-                backgroundSize: 153600 / width + "% " + 102400 / height + "%",
-                backgroundPosition:
-                  (100 * x) / (1536 - width) +
-                  "% " +
-                  (100 * y) / (1024 - height) +
-                  "%",
-              }}
-            />
+            <CastPortrait name={name} />
             {name}
           </button>
         ))}
@@ -413,17 +415,30 @@ function CastPicker({ v, set }) {
     </details>
   );
 }
+function studioDefaults({ music, draft, dictionary, color }) {
+  return { ...defaults, castVoices: true, music, draft, dictionary, color };
+}
+function PlaybackOptions({ v, set }) {
+  return (
+    <>
+      <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
+        Original background audio
+      </CheckBox>
+      <CheckBox value={v.draft} set={(draft) => set({ ...v, draft })}>
+        Fast preview at 540p
+      </CheckBox>
+      <details>
+        <summary>Pronunciation dictionary</summary>
+        <Dictionary v={v} set={set} />
+      </details>
+    </>
+  );
+}
 function Options({ v, set, editor = false, creating = false }) {
   const f = { v, set };
   return (
     <>
       <div className="grid">
-        <Field
-          {...f}
-          label="Creative workflow"
-          k="provider"
-          options={["Codex", "Claude Pro", "Manual"]}
-        />
         <Field
           {...f}
           label="Visual style"
@@ -442,15 +457,26 @@ function Options({ v, set, editor = false, creating = false }) {
           />
         )}
         <Field
-          {...f}
-          label="Market characters"
+          v={v}
+          set={(next) => set(chooseHost(v, next.characters))}
+          label="Primary host"
           k="characters"
-          options={casts}
+          options={["Auto", "Off", ...portraitNames]}
         />
+        {v.characters !== "Off" && <SupportingPicker v={v} set={set} />}
         {!editor && !v.audio && (!v.castVoices || v.characters === "Off") && (
           <VoiceControls v={v} set={set} />
         )}
       </div>
+      {v.characters === "Off" ? (
+        <p>No story characters. The Bull sign-off stays.</p>
+      ) : (
+        v.supporting === "Off" && (
+          <p>
+            Only the host appears.{!v.audio && " Studio uses solo narration."}
+          </p>
+        )
+      )}
       {v.characters !== "Off" && !v.audio && (
         <CheckBox
           value={v.castVoices}
@@ -459,42 +485,38 @@ function Options({ v, set, editor = false, creating = false }) {
           Use character voices
         </CheckBox>
       )}
-      <CastPicker v={v} set={set} />
-      {!editor && v.series != null && !v.audio && (
-        <>
-          {(!v.castVoices || v.characters === "Off") && (
-            <Audition voice={v.voice} index={v.series} />
-          )}
-          <TryVoice key={v.series} v={v} />
-        </>
-      )}
-      <details open={!creating}>
-        <summary>Playback &amp; voice options</summary>
-        {!v.audio && v.format !== "Narrator" && (
-          <p>
-            {v.format === "Dialogue"
-              ? "Dialogue uses two voices."
-              : "Auto uses dialogue for Market Mysteries and a single narrator for other series."}{" "}
-            You can assign each line in Scenes.
-          </p>
+      {v.characters !== "Off" && <CastPicker v={v} set={set} />}
+      {creating &&
+        v.series != null &&
+        !v.audio &&
+        (!v.castVoices || v.characters === "Off") && (
+          <Audition voice={v.voice} index={v.series} />
         )}
-        <p>
-          Every Reel ends with the Bull’s {signoffFrames / 30}-second sign-off
-          and the {outroFrames / 30}-second Terminal365 animation, even when
-          story characters are off. Auto and Paper end in light mode. Midnight
-          ends in dark mode.
-        </p>
-        <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
-          Original background audio
-        </CheckBox>
-        <CheckBox value={v.draft} set={(draft) => set({ ...v, draft })}>
-          Fast preview at 540p
-        </CheckBox>
-        <details>
-          <summary>Pronunciation dictionary</summary>
-          <Dictionary v={v} set={set} />
+      {!creating && (
+        <details open>
+          <summary>Playback &amp; voice options</summary>
+          {editor &&
+            !v.audio &&
+            v.format !== "Narrator" &&
+            v.supporting !== "Off" && (
+              <p>
+                {v.format === "Dialogue"
+                  ? "Dialogue uses two voices."
+                  : "Auto uses dialogue for Market Mysteries and a single narrator for other series."}{" "}
+                You can assign each line in Scenes.
+              </p>
+            )}
+          {editor && (
+            <p>
+              Every Reel ends with the Bull’s {signoffFrames / 30}-second
+              sign-off and the {outroFrames / 30}-second Terminal365 animation,
+              even when story characters are off. Auto and Paper end in light
+              mode. Midnight ends in dark mode.
+            </p>
+          )}
+          <PlaybackOptions v={v} set={set} />
         </details>
-      </details>
+      )}
     </>
   );
 }
@@ -548,7 +570,7 @@ function App() {
     localStorage.setItem("studio-theme", theme);
   }, [theme]);
   const [db, D] = state<any>(null),
-    [page, P] = state("Studio"),
+    [page, P] = state("Dashboard"),
     [id, I] = state(""),
     [msg, M] = state(""),
     [form, F] = state<any>({}),
@@ -628,7 +650,7 @@ function App() {
   const create = (series = 0, q: any = {}) => {
     F(
       voiceForm({
-        ...db.settings,
+        ...studioDefaults(db.settings),
         series,
         topic: "",
         instructions: "",
@@ -636,6 +658,7 @@ function App() {
         research: "",
         sources: "",
         ...q,
+        provider: "Codex",
         id: undefined,
         plan: undefined,
       }),
@@ -663,7 +686,18 @@ function App() {
       open(q);
     } else M("Saved");
   };
-  const ctx = { db, projects, create, open, update, action, copy, pending, go };
+  const ctx = {
+    db,
+    refresh,
+    projects,
+    create,
+    open,
+    update,
+    action,
+    copy,
+    pending,
+    go,
+  };
   return (
     <>
       <aside>
@@ -674,10 +708,11 @@ function App() {
         <div className="tag">MEDIA STUDIO</div>
         <nav>
           {[
-            ["Studio", LayoutDashboard],
+            ["Dashboard", LayoutDashboard],
             ["Create", Clapperboard],
             ["Library", Library],
             ["Settings", Settings2],
+            ["Guide", BookOpen],
           ].map(([name, Icon]: any) => (
             <button
               className={page === name ? "selected" : ""}
@@ -692,9 +727,7 @@ function App() {
         <div className="local">
           <b /> Local workspace
           <br />
-          <small>
-            {db.settings.provider} · {genderOf(db.settings.voice)}
-          </small>
+          <small>Codex</small>
         </div>
       </aside>
       <main>
@@ -721,10 +754,14 @@ function App() {
             </button>
           </div>
         </header>
-        {page === "Studio" || page === "Library" ? (
-          <Home {...ctx} key={page} home={page === "Studio"} />
+        {page === "Dashboard" ? (
+          <Dashboard api={api} create={create} />
+        ) : page === "Library" ? (
+          <ContentLibrary {...ctx} />
         ) : page === "Settings" ? (
           <Settings {...ctx} />
+        ) : page === "Guide" ? (
+          <Guide create={create} />
         ) : page === "Create" ? (
           <Create {...ctx} v={form} set={F} />
         ) : p ? (
@@ -751,127 +788,80 @@ async function playAudibly(player: HTMLMediaElement) {
   await player.play();
 }
 
-function MarketSample({ compact = false }) {
+function LocalPlayer({ reel, close }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const film = usePlayer<HTMLVideoElement>();
-  const track = usePlayer<HTMLAudioElement>();
-  const [error, setError] = state("");
-  const [listening, setListening] = state(false);
-  async function watch(start = 0) {
-    track.current.pause();
-    setError("");
+  const video = usePlayer<HTMLVideoElement>();
+  const [error, failed] = state(false);
+  effect(() => {
     dialog.current.showModal();
-    try {
-      film.current.src = sampleFilm;
-      film.current.currentTime = start;
-      await playAudibly(film.current);
-    } catch {
-      setError(
-        "Use the video controls to play, or close this window and choose Listen to narration.",
-      );
-    }
-  }
-  async function listen() {
-    setError("");
-    if (!track.current.paused) {
-      track.current.pause();
-      return;
-    }
-    try {
-      await playAudibly(track.current);
-    } catch {
-      setError("Playback failed. Download the WAV to play the voice track.");
-    }
-  }
+    void playAudibly(video.current).catch(() => {});
+  }, []);
   return (
-    <>
-      <div className={"market-sample" + (compact ? " compact" : "")}>
-        <img
-          src={sampleCover}
-          alt="A bear in a red suit and a bull at their trading desk"
-        />
-        <div>
-          <small>MARKET MYSTERIES · SAMPLE REEL</small>
-          <h2>Bull &amp; Bear explain a stock split</h2>
-          <p>
-            {Math.round(sampleProject.output.duration)} seconds · Hindi dialogue
-            · AI-generated voices
-          </p>
-          <div className="flex">
-            <Button primary onClick={() => watch()}>
-              <Volume2 /> Play with sound
-            </Button>
-            <Button onClick={() => watch(sampleProject.output.outroStart)}>
-              <Play />
-              Preview outro
-            </Button>
-            <Button onClick={listen}>
-              {listening ? <Pause /> : <AudioLines />}
-              {listening ? "Pause narration" : "Listen to narration"}
-            </Button>
-          </div>
-          <audio
-            ref={track}
-            src={sampleVoice}
-            preload="none"
-            onPlay={() => setListening(true)}
-            onPause={() => setListening(false)}
-          />
-          {error && (
-            <p>
-              {error}{" "}
-              <a download href={sampleVoice}>
-                Download WAV
-              </a>
-            </p>
-          )}
-        </div>
+    <dialog
+      className="reel-player"
+      ref={dialog}
+      aria-label="Local Reel"
+      onClose={close}
+    >
+      <div className="title">
+        <strong>{reel.topic}</strong>
+        <button aria-label="Close Reel" onClick={() => dialog.current.close()}>
+          <X />
+        </button>
       </div>
-      <dialog
-        className="reel-player"
-        ref={dialog}
-        aria-label="Bull and Bear sample"
-        onClose={() => {
-          if (film.current && !dialog.current?.open) releaseMedia(film.current);
-        }}
-      >
-        <div className="title">
-          <strong>Bull &amp; Bear</strong>
-          <button
-            aria-label="Close sample"
-            onClick={() => dialog.current.close()}
-          >
-            <X />
-          </button>
-        </div>
-        <video
-          aria-label="Stock split dialogue sample"
-          ref={film}
-          controls
-          playsInline
-          preload="none"
-          poster={sampleCover}
-        />
-        {error && <p>{error}</p>}
-        <div className="flex">
-          <a download="Stock-split.mp4" href={sampleFilm}>
-            <Download /> Video
-          </a>
-          <a download="Stock-split.wav" href={sampleVoice}>
-            <Download /> Narration
-          </a>
-        </div>
-      </dialog>
-    </>
+      <video
+        playsInline
+        controls
+        ref={video}
+        src={media(reel, "file")}
+        onError={() => failed(true)}
+      />
+      {error && <p>Playback failed. Check the MP4 and refresh the Library.</p>}
+      <div className="flex">
+        <a href={media(reel, "file")} download={reel.topic + ".mp4"}>
+          <Download /> Download MP4
+        </a>
+      </div>
+    </dialog>
   );
 }
-
-function Home({ projects, open, create, go, home }) {
+function ContentLibrary({ projects, open, create, refresh }) {
   const [q, Q] = state(""),
-    [filter, S] = state("All");
+    [filter, S] = state("All"),
+    [work, showWork] = state(false);
   const [pageIndex, jump] = state(0);
+  const [disk, setDisk] = state<any>({ videos: [], skipped: [] });
+  const [playing, play] = state<any>(null);
+  const [revision, rescan] = state(0);
+  const [loading, setLoading] = state(true);
+  const [notice, setNotice] = state("");
+  effect(() => {
+    let stale = false;
+    setLoading(true);
+    setNotice("");
+    Promise.all([api("library"), refresh()])
+      .then(([data]) => {
+        if (!stale) setDisk(data);
+      })
+      .catch(() => {
+        if (!stale)
+          setNotice("Could not refresh local files. Please try again.");
+      })
+      .finally(() => {
+        if (!stale) setLoading(false);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [revision]);
   const pageSize = 12;
-  const results = projects.filter(
+  const unfinished = projects.filter((p) => !p.output || p.missingVideo);
+  const reels = [
+    ...projects.filter((p) => p.output && !p.missingVideo),
+    ...disk.videos,
+  ];
+  const entries = work ? unfinished : reels;
+  const results = entries.filter(
     (p) =>
       [p.topic, p.label, p.plan?.angle, p.plan?.caption]
         .join(" ")
@@ -879,94 +869,121 @@ function Home({ projects, open, create, go, home }) {
         .includes(q.toLowerCase()) &&
       (filter === "All" || p.status === filter),
   );
+  const current = Math.min(
+    pageIndex,
+    Math.max(0, Math.ceil(results.length / pageSize) - 1),
+  );
+  const visible = results.slice(current * pageSize, (current + 1) * pageSize);
+  const switchList = (flag) => {
+    showWork(flag);
+    S("All");
+    jump(0);
+    Q("");
+  };
   return (
     <>
+      {playing && <LocalPlayer reel={playing} close={() => play(null)} />}
       <section className="title">
         <div>
-          <small>{home ? "PRODUCTION DESK" : "ARCHIVE"}</small>
-          <h1>{home ? "Reel studio" : "Content library"}</h1>
+          <small>ARCHIVE</small>
+          <h1>Content library</h1>
         </div>
         <Button primary onClick={() => create()}>
           <Plus /> New Reel
         </Button>
       </section>
-      {home ? (
-        <>
-          <div className="stats">
-            {[
-              ["Projects", projects.length],
-              [
-                "In review",
-                projects.filter((p) => p.status === "Review").length,
-              ],
-              ["Published", projects.filter((p) => p.post).length],
-              [
-                "Views",
-                projects.some((p) => p.metrics?.Views != null)
-                  ? projects
-                      .reduce((n, p) => n + (p.metrics?.Views || 0), 0)
-                      .toLocaleString("en-IN")
-                  : "—",
-              ],
-            ].map(([k, v]) => (
-              <div key={k}>
-                {k}
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
-          <MarketSample />
-          <div className="title">
-            <h2>Recent projects</h2>
-            <button onClick={() => go("Library")}>
-              View all <ArrowRight />
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="flex">
-          <Search />
-          <input
-            placeholder="Search titles, series, captions"
-            value={q}
-            onChange={(e) => {
-              Q(e.target.value);
-              jump(0);
-            }}
-          />
-          <select
-            value={filter}
-            onChange={(e) => {
-              S(e.target.value);
-              jump(0);
-            }}
-          >
-            {["All", ...new Set<string>(projects.map((p) => p.status))].map(
-              (x) => (
-                <option key={x}>{x}</option>
-              ),
-            )}
-          </select>
-        </div>
+      <div className="library-modes">
+        <button aria-pressed={!work} onClick={() => switchList(false)}>
+          Reels ({reels.length})
+        </button>
+        <button aria-pressed={work} onClick={() => switchList(true)}>
+          Unfinished ({unfinished.length})
+        </button>
+        <button disabled={loading} onClick={() => rescan(revision + 1)}>
+          <RotateCcw />
+          {loading ? "Checking…" : "Refresh"}
+        </button>
+      </div>
+      {!work && (
+        <p>
+          Add MP4s to <code>365-content/reels/</code> and click Refresh to see
+          them here.
+        </p>
       )}
-      <div className="cards">
-        {results
-          .slice(pageIndex * pageSize, home ? 4 : (pageIndex + 1) * pageSize)
-          .map((p) => (
-            <button className="card" key={p.id} onClick={() => open(p)}>
+      {notice && <p>{notice}</p>}
+      {!work && disk.skipped.length > 0 && (
+        <p>
+          Could not read {disk.skipped.join(", ")}. Check the files and refresh.
+        </p>
+      )}
+      <div className="flex">
+        <Search />
+        <input
+          placeholder="Search titles, series, captions"
+          value={q}
+          onChange={(e) => {
+            Q(e.target.value);
+            jump(0);
+          }}
+        />
+        <select
+          aria-label="Filter by status"
+          value={filter}
+          onChange={(e) => {
+            S(e.target.value);
+            jump(0);
+          }}
+        >
+          {["All", ...new Set<string>(entries.map((p) => p.status))].map(
+            (x) => (
+              <option key={x}>{x}</option>
+            ),
+          )}
+        </select>
+      </div>
+      {work ? (
+        visible.map((p) => (
+          <button
+            className="unfinished-project"
+            key={p.id}
+            onClick={() => open(p)}
+          >
+            <div>
+              <strong>{p.topic || p.plan?.angle || p.label}</strong>
+              <span>
+                {p.date} ·{" "}
+                {p.missingVideo
+                  ? "Video file missing · Render again"
+                  : p.status === "Blocked"
+                    ? "Generation stopped · Open to review or retry"
+                    : p.status}
+              </span>
+            </div>
+            <small>{p.missingVideo ? "Missing file" : p.status}</small>
+            <ArrowUpRight />
+          </button>
+        ))
+      ) : (
+        <div className="cards">
+          {visible.map((p) => (
+            <button
+              className="card"
+              key={p.id}
+              onClick={() => (p.local ? play(p) : open(p))}
+            >
               <div className="poster">
-                {p.output ? (
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    src={media(p) + "?thumb=1"}
-                    alt=""
-                  />
-                ) : (
-                  <Clapperboard />
-                )}
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={media(p) + "?thumb=1"}
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
+                  alt=""
+                />
+                <Play />
                 <em>{p.status}</em>
-                <time>{p.output ? clockLabel(p.output.duration) : "Auto"}</time>
+                <time>{clockLabel(p.output.duration)}</time>
               </div>
               <small>{p.label}</small>
               <strong>{p.topic || p.plan?.angle || "Untitled"}</strong>
@@ -976,69 +993,97 @@ function Home({ projects, open, create, go, home }) {
               </span>
             </button>
           ))}
-      </div>
-      {!home && results.length > pageSize && (
+        </div>
+      )}
+      {results.length > pageSize && (
         <div className="flex">
-          <Button disabled={!pageIndex} onClick={() => jump(pageIndex - 1)}>
+          <Button disabled={!current} onClick={() => jump(current - 1)}>
             Previous
           </Button>
           <span>
-            Page {pageIndex + 1} of {Math.ceil(results.length / pageSize)}
+            Page {current + 1} of {Math.ceil(results.length / pageSize)}
           </span>
           <Button
-            disabled={(pageIndex + 1) * pageSize >= results.length}
-            onClick={() => jump(pageIndex + 1)}
+            disabled={(current + 1) * pageSize >= results.length}
+            onClick={() => jump(current + 1)}
           >
             Next
           </Button>
         </div>
       )}
-      {!results.length && (
+      {!loading && !results.length && (
         <p>
-          No projects here yet. Start with a series below or create a new Reel.
+          {q || filter !== "All"
+            ? "No matches. Try a different search or filter."
+            : work
+              ? "No unfinished projects."
+              : "No finished Reels here yet."}
         </p>
-      )}
-      {home && (
-        <>
-          <h2>Start a series</h2>
-          {series.map((s, i) => (
-            <button className="row" key={s} onClick={() => create(i)}>
-              <small>0{i + 1}</small>
-              {s}
-              <span>{descriptions[i]}</span>
-              <ArrowUpRight />
-            </button>
-          ))}
-        </>
       )}
     </>
   );
 }
 function Create({ v, set, projects, update, action, copy, pending }) {
-  const [expanded, expand] = state(false),
-    [json, J] = state("");
+  const [expanded, expand] = state(false);
   const field = { v, set };
-  const upload = (key, accept) => (
+  const pictures: string[] = screenshots(v);
+  const [uploading, reportUpload] = state("");
+  const move = (from: number, to: number) => {
+    const images = [...pictures];
+    images.splice(to, 0, ...images.splice(from, 1));
+    set({ ...v, image: undefined, images });
+  };
+  const upload = (visual: boolean) => (
     <label>
-      {key === "audio" ? "Voiceover · WAV or MP3" : "Screenshot · PNG or JPG"}
+      {visual ? "Screenshots · PNG or JPG" : "Voiceover · WAV or MP3"}
       <input
         type="file"
-        accept={accept}
+        multiple={visual}
+        disabled={pending}
+        accept={visual ? "image/png,image/jpeg" : "audio/wav,audio/mpeg"}
         onChange={(e) => {
-          const file = e.target.files[0];
-          if (!file) return;
+          const files = Array.from(e.target.files);
+          e.target.value = "";
+          if (!files.length) return;
           action(async () => {
-            const f = new FormData();
-            f.append("file", file);
-            const r = await api("upload", f);
-            if (r.visual !== (key === "image")) throw Error("Wrong media type");
-            set({ ...v, [key]: r.id });
+            if (visual && pictures.length + files.length > 120)
+              throw Error(
+                "A Reel supports up to 120 scenes. Choose fewer screenshots.",
+              );
+            try {
+              for (const [i, file] of files.entries()) {
+                reportUpload(
+                  visual
+                    ? "Uploading screenshot " + (i + 1) + " of " + files.length
+                    : "Uploading voiceover…",
+                );
+                const f = new FormData();
+                f.append("file", file);
+                const r = await api("upload", f);
+                if (r.visual !== visual)
+                  throw Error("Wrong media type for " + file.name);
+                set((current) =>
+                  visual
+                    ? {
+                        ...current,
+                        image: undefined,
+                        images: [...screenshots(current), r.id],
+                      }
+                    : { ...current, audio: r.id },
+                );
+              }
+            } finally {
+              reportUpload("");
+            }
           })();
         }}
       />
-      {v[key] && (
-        <button onClick={() => set({ ...v, [key]: undefined })}>
-          Remove upload ×
+      {!visual && v.audio && (
+        <button
+          disabled={pending}
+          onClick={() => set({ ...v, audio: undefined })}
+        >
+          Remove recording ×
         </button>
       )}
     </label>
@@ -1049,18 +1094,14 @@ function Create({ v, set, projects, update, action, copy, pending }) {
   const links = new Set(
     (v.research + " " + v.sources).match(/https?:\/\/[^\s)\]]+/g) ?? [],
   ).size;
-  const imported = Boolean(json.trim());
   const mismatch = historicalMismatch(v);
-  const needEvidence =
-    [0, 4].includes(v.series) && !words && !v.sources.trim() && !imported;
-  const needFeature = v.series === 2 && (!v.topic.trim() || !v.image);
+  const needEvidence = [0, 4].includes(v.series) && !words && !v.sources.trim();
+  const needFeature = v.series === 2 && (!v.topic.trim() || !pictures.length);
   const missing = needFeature
     ? "Add the feature name and screenshot."
     : needEvidence
       ? "Add research notes or a source link for this series."
-      : v.provider !== "Codex" && !imported
-        ? "Paste a storyboard to render it."
-        : "";
+      : "";
   return (
     <div className="create-page">
       <div className="title">
@@ -1176,7 +1217,10 @@ function Create({ v, set, projects, update, action, copy, pending }) {
               ))}
             </div>
             {v.series === 2 && (
-              <p>Attach the same screenshot when asking for research.</p>
+              <p>
+                Attach the same screenshots in step order when asking for
+                research.
+              </p>
             )}
             <Field
               {...field}
@@ -1216,12 +1260,65 @@ function Create({ v, set, projects, update, action, copy, pending }) {
               rows={2}
               placeholder="One link per line. Links already in the notes are fine."
             />
-            <details open={v.series === 2 || Boolean(v.audio || v.image)}>
-              <summary>Screenshot &amp; recorded voiceover</summary>
+            <details
+              open={v.series === 2 || Boolean(v.audio || pictures.length)}
+            >
+              <summary>Screenshots &amp; recorded voiceover</summary>
               <div className="grid">
-                {upload("image", "image/png,image/jpeg")}
-                {upload("audio", "audio/wav,audio/mpeg")}
+                {upload(true)}
+                {upload(false)}
               </div>
+              {uploading && <p role="status">{uploading}</p>}
+              {(v.series === 2 || pictures.length > 0) && (
+                <p>
+                  Select multiple screenshots or add more later. Arrange them in
+                  the order you want to explain the feature.
+                </p>
+              )}
+              {pictures.length > 0 && (
+                <ol className="demo-steps">
+                  {pictures.map((file, i) => (
+                    <li key={file}>
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        alt={"Screenshot " + (i + 1)}
+                        src={"/api/screenshots/" + file}
+                      />
+                      <div>
+                        <strong>Step {i + 1}</strong>
+                        <button
+                          aria-label={"Move screenshot " + (i + 1) + " earlier"}
+                          disabled={pending || i === 0}
+                          onClick={() => move(i, i - 1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          aria-label={"Move screenshot " + (i + 1) + " later"}
+                          disabled={pending || i === pictures.length - 1}
+                          onClick={() => move(i, i + 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          aria-label={"Remove screenshot " + (i + 1)}
+                          disabled={pending}
+                          onClick={() =>
+                            set({
+                              ...v,
+                              image: undefined,
+                              images: pictures.filter((_, j) => j !== i),
+                            })
+                          }
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
               <p>
                 Recordings play at their original pace. Leave{" "}
                 {endingFrames / 30} seconds for the ending within the
@@ -1249,41 +1346,15 @@ function Create({ v, set, projects, update, action, copy, pending }) {
             </p>
           </div>
           <Options {...field} creating />
-          <details open={v.provider !== "Codex" || imported}>
-            <summary>Import a storyboard</summary>
-            <p>
-              Copy the creative brief into your writing assistant. Include the
-              screenshot if needed, then paste the returned JSON.
-            </p>
-            <Button
-              onClick={action(async () =>
-                copy((await api("exchange", v)).text),
-              )}
-            >
-              <Copy /> Copy creative brief
-            </Button>
-            <textarea
-              aria-label="Storyboard JSON"
-              placeholder="Paste storyboard JSON"
-              rows={5}
-              value={json}
-              onChange={(e) => J(e.target.value)}
-            />
-          </details>
           <p className="generate-note">
             {missing ||
-              (imported
-                ? "Studio will render your imported storyboard as written."
-                : "Codex will use your notes and any screenshot to write the script. It may check public sources.")}
+              "Codex will use your notes and attached screenshots to write the script. It may check public sources."}
           </p>
           <Button
             primary
             disabled={pending || Boolean(missing) || !v.date}
             onClick={action(() =>
-              update("projects", {
-                ...v,
-                plan: imported ? JSON.parse(json) : undefined,
-              }),
+              update("projects", { ...v, save: false, plan: undefined }),
             )}
           >
             <Play /> Generate Reel
@@ -1477,14 +1548,14 @@ function AccountPanel() {
 }
 
 function Settings({ db, action, update }) {
-  const [v, set] = state(voiceForm(db.settings));
+  const [v, set] = state(studioDefaults(db.settings));
   return (
     <>
       <h1>Studio settings</h1>
       <div className="layout">
         <section>
           <h2>Production defaults</h2>
-          <Options v={v} set={set} />
+          <PlaybackOptions v={v} set={set} />
           <Field v={v} set={set} type="color" label="Brand accent" k="color" />
           <Button primary onClick={action(() => update("settings", v))}>
             Save settings
@@ -1493,24 +1564,6 @@ function Settings({ db, action, update }) {
         <section>
           <h2>AI connection</h2>
           <AccountPanel />
-          <p>
-            Claude Pro uses copy and import. No API key required. Local files
-            stay in the data folder. Instagram posting is manual.
-          </p>
-          <MarketSample compact />
-          <h2>Series previews</h2>
-          <p>
-            These are the series narrators. Turn off character voices to choose
-            Male or Female. These host samples use the conversational pace.
-            Preview individual lines in Scenes to hear your chosen pace and
-            speaker.
-          </p>
-          {series.map((name, index) => (
-            <div key={name}>
-              <strong>{name}</strong>
-              <Audition voice={v.voice} index={index} />
-            </div>
-          ))}
           <div className="flex">
             <a
               href="https://huggingface.co/Indus-Labs/indus-pocket-tts/blob/main/LICENSE.md"
@@ -1533,6 +1586,13 @@ function Settings({ db, action, update }) {
   );
 }
 
+function projectError(error: string) {
+  if (error.startsWith("Codex unavailable"))
+    return "Codex was unavailable. Check your sign-in in Settings before retrying.";
+  if (/^claims\.\d+\.event Too big/.test(error))
+    return "The generated event date was too long. Retry to generate a shorter date.";
+  return error;
+}
 function Editor({ p, create, update, action, pending, copy, db }) {
   const [v, V] = state(voiceForm(p)),
     [plan, S] = state(p.plan),
@@ -1552,6 +1612,7 @@ function Editor({ p, create, update, action, pending, copy, db }) {
   const video = usePlayer<HTMLVideoElement>();
   const act = (name, b = {}) =>
     action(() => update("projects/" + p.id, { ...b, action: name }));
+  const choices = ["Auto", "Show", "Hide", ...sceneChoices({ ...v, plan })];
   const s = plan?.scenes[i],
     set = (n) =>
       S({ ...plan, scenes: plan.scenes.map((x, j) => (i === j ? n : x)) });
@@ -1584,9 +1645,16 @@ function Editor({ p, create, update, action, pending, copy, db }) {
         </section>
       ) : (
         <>
+          {p.missingVideo && (
+            <p className="alert">
+              Video file missing. Use Render edits to recreate it from the saved
+              scenes.
+            </p>
+          )}
           {p.error && (
             <section className="alert">
-              {p.error} <Button onClick={act("resume")}>Retry / resume</Button>
+              {projectError(p.error)}{" "}
+              <Button onClick={act("resume")}>Retry / resume</Button>
             </section>
           )}
           {!plan ? (
@@ -1695,11 +1763,31 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                     {s.kind === "dial" && v.characters !== "Off" && (
                       <>
                         <Field
-                          v={{ ...s, character: s.character ?? "Auto" }}
-                          set={set}
+                          v={{
+                            ...s,
+                            character: choices.includes(s.character)
+                              ? portraitNames.includes(s.character)
+                                ? actorFor({ ...v, plan }, s)
+                                : s.character
+                              : "Auto",
+                          }}
+                          set={(next) =>
+                            set(
+                              portraitNames.includes(v.characters) &&
+                                portraitNames.includes(next.character)
+                                ? {
+                                    ...next,
+                                    speaker:
+                                      next.character === v.characters
+                                        ? "Host"
+                                        : "Guest",
+                                  }
+                                : next,
+                            )
+                          }
                           label="Character in this scene"
                           k="character"
-                          options={sceneCasts}
+                          options={choices}
                         />
                         <Field
                           v={{ ...s, intent: direction(s.intent) ?? "Auto" }}
@@ -1719,7 +1807,14 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                     {dialogue(v) && (
                       <Field
                         v={{ ...s, speaker: s.speaker ?? "Auto" }}
-                        set={set}
+                        set={(next) =>
+                          set({
+                            ...next,
+                            character: portraitNames.includes(s.character)
+                              ? "Auto"
+                              : s.character,
+                          })
+                        }
                         label={
                           "Speaker · " + (guestLine(v, s) ? "Guest" : "Host")
                         }
@@ -1780,7 +1875,15 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                       <Field
                         label="Motion"
                         v={s}
-                        set={set}
+                        set={(next) =>
+                          set({
+                            ...next,
+                            screenshot:
+                              next.kind === "demo"
+                                ? (next.screenshot ?? 1)
+                                : undefined,
+                          })
+                        }
                         k="kind"
                         options={[
                           "dial",
@@ -1803,6 +1906,32 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                         />
                       )}
                     </div>
+                    {s.kind === "demo" && screenshots(p).length > 0 && (
+                      <div className="demo-choice">
+                        <label>
+                          Screenshot for this scene
+                          <select
+                            value={s.screenshot ?? 1}
+                            onChange={(e) =>
+                              set({ ...s, screenshot: Number(e.target.value) })
+                            }
+                          >
+                            {screenshots(p).map((file, j) => (
+                              <option value={j + 1} key={file}>
+                                Step {j + 1}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <img
+                          alt="Selected screenshot"
+                          src={
+                            "/api/screenshots/" +
+                            screenshots(p)[(s.screenshot ?? 1) - 1]
+                          }
+                        />
+                      </div>
+                    )}
                     {s.points.map((point, j) => (
                       <div className="flex" key={j}>
                         {(s.kind === "candles"

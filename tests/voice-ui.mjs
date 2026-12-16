@@ -48,29 +48,8 @@ try {
   await page.getByLabel("Content series").selectOption({ index: 2 });
   assert.equal(await preview.getAttribute("src"), "/voice/Male-2");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByLabel("Use character voices").uncheck();
-  for (const gender of ["Male", "Female"]) {
-    await narrator.selectOption(gender);
-    const players = page.locator(".audition audio");
-    assert.equal(await players.count(), 5);
-    await players.evaluateAll((els) =>
-      Promise.all(
-        els.map(
-          (a) =>
-            new Promise((resolve, reject) => {
-              a.onloadedmetadata = () => resolve(a.duration);
-              a.onerror = reject;
-              a.load();
-            }),
-        ),
-      ),
-    );
-    for (let j = 0; j < 5; j++)
-      assert.equal(
-        await players.nth(j).getAttribute("src"),
-        "/voice/" + gender + "-" + j,
-      );
-  }
+  assert.equal(await page.locator(".audition audio").count(), 0);
+  assert.equal(await page.getByLabel("Use character voices").count(), 0);
   await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.getByText("Stock split · inaya", { exact: true }).first().click();
   assert.equal(await narrator.inputValue(), "Female");

@@ -28,15 +28,20 @@ export const portraitNames = roster.map((c) => c.name);
 export const sceneCasts = ["Auto", "Show", "Hide", ...portraitNames];
 export const casts = ["Auto", "Off", "Bull & Bear", ...portraitNames];
 
-export function suggestedCast(p) {
-  const subject = p.topic || "";
-  const host = [
+/** @returns {string | undefined} */
+export function topicHost(subject) {
+  return [
     [/inflation|rupee|currency|repo rate|महँगाई|महंगाई|रुपया/i, "Rupee Man"],
     [/\b(?:fii|dii|fpi)s?\b|block deal|institutional flows/i, "Big Whale"],
     [/competition|market share|price war/i, "Market Shark"],
     [/earnings|quarterly results|profit margin|मुनाफ़ा/i, "The Analyst"],
     [/fomo|overtrading/i, "Dalal Street Dada"],
   ].find(([pattern]) => pattern.test(subject))?.[1];
+}
+
+/** @returns {string[]} Suggested host and guest. */
+export function suggestedCast(p) {
+  const host = topicHost(p.topic || "");
   const pair = [
     ["Market Reporter", "The Analyst"],
     ["Market Detective", "Dalal Street Dada"],
@@ -47,7 +52,7 @@ export function suggestedCast(p) {
   if (p.series === 2 || !host) return pair;
   return [
     host,
-    /fomo|overtrading/i.test(subject)
+    /fomo|overtrading/i.test(p.topic)
       ? "Gen-Z Trader"
       : host === pair[1]
         ? "Aam Investor"
@@ -55,25 +60,72 @@ export function suggestedCast(p) {
   ];
 }
 
-export function castDirection(p) {
-  if (p.characters === "Off") return "Use character Hide on every scene.";
-  if (p.characters && p.characters !== "Auto")
-    return (
-      "Use character Auto for the chosen cast (" +
-      p.characters +
-      "). Use Hide to let a visual stand alone. " +
-      (acting[p.characters]?.direction ??
-        acting["Bull Bhai"].direction + " " + acting["Bear Bhai"].direction)
-    );
-  return (
-    "Choose a character only for a dial shot where a presenter helps. Set character to Hide on charts, demos or shots needing no presenter. Choose exact names from this list. " +
-    roster
-      .map((c) => c.name + " (" + c.role + "). " + acting[c.name].direction)
-      .join(", ") +
-    ". Suggested host and guest are " +
-    suggestedCast(p).join(" and ") +
-    ". Choose by the actual topic and scene. Keep one consistent host and at most one recurring guest. These are fictional visual roles. Never imply a real person or company committed wrongdoing through casting. Keep names out of narration and captions."
+// Preserve existing Bull & Bear projects while exposing individual roles on new briefs.
+export function supportFor(p) {
+  if (p.characters === "Off") return "Off";
+  if (p.characters === "Bull & Bear") return ["Bear Bhai"];
+  if (!Array.isArray(p.supporting)) return p.supporting ?? "Auto";
+  const allowed = p.supporting.filter(
+    (name) => name !== p.characters && portraitNames.includes(name),
   );
+  return allowed.length ? allowed : "Off";
+}
+
+export function suggestedRoles(p) {
+  if (p.characters === "Off") return [null, null];
+  if (p.characters === "Bull & Bear") return ["Bull Bhai", "Bear Bhai"];
+  const support = supportFor(p);
+  const preferred = suggestedCast(p);
+  const candidates = [...preferred, ...portraitNames];
+  const host = portraitNames.includes(p.characters)
+    ? p.characters
+    : candidates.find(
+        (name) => !Array.isArray(support) || !support.includes(name),
+      );
+  const guest =
+    support === "Off"
+      ? null
+      : candidates.find(
+          (name) =>
+            name !== host && (support === "Auto" || support.includes(name)),
+        );
+  return [host, guest];
+}
+
+export function castDirection(p) {
+  if (p.characters === "Off")
+    return "Use character Hide on every scene. No story characters.";
+  const [host, guest] = suggestedRoles(p);
+  const support = supportFor(p);
+  const fixed = p.characters && p.characters !== "Auto";
+  const roles = roster.filter(
+    ({ name }) =>
+      !fixed ||
+      name === host ||
+      support === "Auto" ||
+      (Array.isArray(support) && support.includes(name)),
+  );
+  return [
+    fixed
+      ? "Primary host must be " + host + "."
+      : "Choose one consistent primary host for the topic. Suggested host is " +
+        host +
+        ".",
+    support === "Off"
+      ? "Only the host may appear. No supporting characters."
+      : (support === "Auto"
+          ? "Choose optional supporting characters by the topic of each scene."
+          : "Only these supporting characters are allowed, reserved for guest roles: " +
+            support.join(", ") +
+            ".") +
+        " A possible guest is " +
+        guest +
+        ". Use only those needed. For a relevant guest contribution set speaker to Guest and character to their exact name. Return to the host for the next story.",
+    "Use speaker Host for the main presenter. Use character Auto for the fixed host or the exact name for a chosen Auto host. Only show presenters on dial shots when helpful. Use Hide for presenter-free shots. Charts and demos never show a face, but keep the speaker’s exact character name for voice continuity. Never force appearances. Keep names out of speech and captions. Never imply real wrongdoing through casting.",
+    roles
+      .map((c) => c.name + " (" + c.role + "). " + acting[c.name].direction)
+      .join(" "),
+  ].join(" ");
 }
 
 // Base speaker, secondary speaker, blend, pace, pause and acting direction.

@@ -1,3 +1,4 @@
+import { demoImage } from "./screenshots.mjs";
 import { availableParallelism, totalmem, freemem } from "node:os";
 import { emphasisFrame, intentFor } from "./performance.mjs";
 import { captionCues } from "./captions.mjs";
@@ -236,7 +237,7 @@ export async function render(p, progress, signal) {
       count,
       p.style,
       p.color,
-      p.image,
+      demoImage(p, s),
     ]);
     files.push(key + ".mp4");
     // Cached shots never need a canvas. Reuse the first full-size stage for its cover.

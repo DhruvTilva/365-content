@@ -203,7 +203,7 @@ export async function login() {
     throw err;
   }
 }
-export async function generate(text, image, signal) {
+export async function generate(text, images, signal) {
   const status = await account();
   if (!status.allowed)
     throw Error(
@@ -231,7 +231,7 @@ export async function generate(text, image, signal) {
     'web_search="live"',
     "--json",
   ];
-  if (image) args.push("-i", path.resolve("data", image));
+  for (const file of images) args.push("-i", path.resolve("data", file));
   const child = start(
     [...args, "-"],
     AbortSignal.any([signal, AbortSignal.timeout(480000)]),

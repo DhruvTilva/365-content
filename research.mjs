@@ -28,10 +28,10 @@ export const guides = [
     focus: "What can a viewer do differently after seeing this feature?",
     example: "Compare two stocks on the dashboard",
     research:
-      "Use the attached Terminal365 screenshot and supplied product documentation only. Identify one user problem, the exact visible controls in click order, the result and one limitation. If evidence is missing, ask for the relevant screenshot or document. Never guess hidden steps or promise returns.",
+      "Use the attached Terminal365 screenshots in order and supplied product documentation only. Identify one user problem, the exact visible controls in click order, the result and one limitation. If evidence is missing, ask for the relevant screenshot or document. Never guess hidden steps or promise returns.",
     script:
       "Start with the user's task. Disclose this is our product, guide the viewer through the exact visible labels in order, and show the result on the authentic screenshot. Use a demo scene with a focus point for each essential action.",
-    source: "the supplied screenshot and official feature documentation",
+    source: "the supplied screenshots and official feature documentation",
   },
   {
     focus: "What seems counterintuitive, and which example explains it?",

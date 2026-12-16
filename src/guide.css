@@ -1,0 +1,247 @@
+.guide-steps,
+.guide-checks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  padding: 0;
+  color: var(--dim);
+  font-size: 13px;
+  margin: 0 0 32px;
+}
+.guide-checks {
+  grid-template-columns: repeat(3, 1fr);
+}
+.guide-steps li,
+.guide-checks > div {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.guide-steps span,
+.guide-checks svg {
+  color: var(--link);
+  flex: none;
+}
+.guide-steps span {
+  background: #3678ff20;
+  padding: 3px 7px;
+  font-weight: 700;
+  border-radius: 6px;
+}
+.guide-steps b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+.guide-series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.guide-series button {
+  border: 1px solid var(--stroke);
+  font-size: 13px;
+}
+.guide-series button[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.guide-lesson {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(20px, 3vw, 50px);
+  margin-bottom: 30px;
+}
+.guide-lesson h2 {
+  margin: 0 0 10px;
+}
+.guide-lesson p {
+  margin: 4px 0 18px;
+  color: var(--dim);
+}
+.guide-lesson dl {
+  display: flex;
+  gap: 14px 22px;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--edge);
+  padding: 14px 0;
+  margin: 0 0 12px;
+}
+.guide-lesson dt {
+  color: var(--dim);
+  font-size: 12px;
+}
+.guide-lesson dd {
+  margin: 3px 0 0;
+  font-weight: 700;
+}
+.guide-lesson figure {
+  background:
+    radial-gradient(ellipse at top right, #183769, transparent 70%), #0a1224;
+  color: white;
+  border-radius: 12px;
+  margin: 0;
+  padding: clamp(18px, 2vw, 36px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+.guide-lesson figure small {
+  color: #99bdff;
+}
+.guide-lesson h3 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 32px);
+  max-width: 23ch;
+}
+.guide-lesson figcaption {
+  font-size: 13px;
+  color: #c2d2ea;
+  border-top: 1px solid #ffffff29;
+  padding-top: 16px;
+}
+.guide-chain,
+.guide-split div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-weight: 700;
+}
+.guide-chain > div {
+  flex: 1;
+  padding: 14px 4px;
+  background: #ffffff0a;
+  border: 1px solid #425980;
+  border-radius: 8px;
+}
+.guide-lesson figure svg,
+.guide-chain > div:last-child,
+.guide-split strong,
+.guide-timeline b,
+.guide-screens b {
+  color: #58efd0;
+  flex: none;
+}
+.guide-screens b {
+  display: block;
+  font-size: 22px;
+}
+.guide-timeline > div {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-left: 2px solid #58efd0;
+  padding: 6px 14px;
+}
+.guide-timeline b {
+  width: 52px;
+}
+.guide-split {
+  text-align: center;
+  font-size: clamp(16px, 1.4vw, 23px);
+}
+.guide-split div {
+  justify-content: space-evenly;
+  margin-bottom: 14px;
+}
+.guide-bars > div + div {
+  margin-top: 12px;
+}
+.guide-bars > div > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.guide-bars i {
+  background: #80acff;
+  height: 10px;
+  border-radius: 2px;
+}
+.guide-bars div + div i {
+  background: #58efd0;
+}
+@media (max-width: 1200px) {
+  .guide-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .guide-lesson {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .guide-lesson,
+  .guide-checks {
+    grid-template-columns: 1fr;
+  }
+  .guide-series button {
+    padding: 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 540px) {
+  .guide-steps {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .guide-chain {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .guide-lesson button.primary {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .guide-series button {
+    font-size: 12px;
+  }
+}
+.guide-pair,
+.guide-topics > div,
+.guide-voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 12px 0;
+}
+.guide-pair > div,
+.guide-topics > div > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.guide-pair b,
+.guide-topics b {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+.guide-pair span,
+.guide-topics span {
+  flex: none;
+  width: 56px;
+  border-radius: 12px;
+}
+.guide-voices p,
+.guide-topics p {
+  color: var(--dim);
+  margin: 6px 0;
+  font-size: 13px;
+}
+.guide-topics {
+  border-block: 1px solid var(--edge);
+  padding: 12px 0;
+  margin: 16px 0 28px;
+}
+.guide-topics summary {
+  cursor: pointer;
+  color: var(--link);
+}

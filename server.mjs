@@ -1,4 +1,7 @@
-import { thumbnail } from "./thumbnails.mjs";
+import { publicProfile, username } from "./dashboard.mjs";
+import { screenshots } from "./screenshots.mjs";
+import { localLibrary, localVideo } from "./library.mjs";
+import { thumbnail, videoThumbnail } from "./thumbnails.mjs";
 import { sceneCasts } from "./cast.mjs";
 import { storySeconds, StoryTooLong } from "./runtime.mjs";
 import { seedDialogue } from "./tools/seed-dialogue.mjs";
@@ -114,7 +117,7 @@ function queue(p, action, index) {
     throw Error("Finish or cancel Codex sign-in first.");
   if (busy || previewing)
     throw Error("A render is running. Wait for it to finish or cancel.");
-  if (p.series === 2 && (!p.image || !p.topic))
+  if (p.series === 2 && (!screenshots(p).length || !p.topic))
     throw Error("Provide feature name and authentic screenshot");
   if (
     [0, 4].includes(p.series) &&
@@ -153,7 +156,7 @@ function queue(p, action, index) {
         progress("Research, evidence, hooks and storyboard");
         const result = await generate(
           prompt(p, memory(p), p.index),
-          p.image,
+          screenshots(p),
           signal,
         );
         signal.throwIfAborted();
@@ -164,7 +167,7 @@ function queue(p, action, index) {
           const next = structuredClone(p.plan);
           next.scenes[p.index] = replacement;
           p.plan = validate(p, next);
-        } else p.plan = validate(p, result);
+        } else p.plan = validate(p, result, { generated: true });
         p.action = "render";
         p.checked = [];
         p.output = null;
@@ -180,11 +183,11 @@ function queue(p, action, index) {
         progress("Shortening the script to fit the measured read");
         const shorter = await generate(
           prompt(p, memory(p), undefined, e.duration),
-          p.image,
+          screenshots(p),
           signal,
         );
         signal.throwIfAborted();
-        p.plan = validate(p, shorter);
+        p.plan = validate(p, shorter, { generated: true });
         store(p);
         p.output = await render(p, progress, signal);
       }
@@ -254,8 +257,28 @@ const cards = db.prepare(`SELECT id, json_extract(doc,'$.topic') topic,
  json_extract(doc,'$.updated') updated, json_extract(doc,'$.metrics.Views') views,
  json_extract(doc,'$.post') post, json_extract(doc,'$.plan.angle') angle,
  json_extract(doc,'$.plan.caption') caption, json_extract(doc,'$.output.cover') cover,
+ json_extract(doc,'$.output.file') file, json_extract(doc,'$.output.bytes') bytes,
  json_extract(doc,'$.output.duration') duration FROM projects ORDER BY updated DESC`);
-app.get("/api/projects/:id", async (req) => present(read(req.params.id)));
+const local = localLibrary();
+app.get("/api/library", async () => local.list());
+app.get("/local-video/:id", async (req, res) => {
+  const source = local.resolve(req.params.id);
+  if (!source) return res.code(404).send();
+  if (req.query.thumb)
+    return res.type("image/jpeg").send(await videoThumbnail(source, ff));
+  return res.sendFile(path.basename(source), path.dirname(source));
+});
+function available(id, file, bytes) {
+  return file && localVideo(path.join("data", id, file), bytes);
+}
+app.get("/api/projects/:id", async (req) => {
+  const p = read(req.params.id);
+  if (p.output && !available(p.id, p.output.file, p.output.bytes)) {
+    p.output = null;
+    p.missingVideo = true;
+  }
+  return present(p);
+});
 app.get(
   "/api/progress",
   async () => busy?.progress ?? { id: busy?.id, stage: "Queued" },
@@ -264,13 +287,25 @@ app.get("/api/state", async (req) => ({
   projects: req.query.cards
     ? cards
         .all()
-        .map(({ views, angle, caption, cover, duration, ...card }) => ({
-          ...card,
-          post: Boolean(card.post),
-          metrics: { Views: views },
-          plan: { angle, caption },
-          output: cover ? { cover, duration } : null,
-        }))
+        .map(
+          ({
+            views,
+            angle,
+            caption,
+            cover,
+            file,
+            bytes,
+            duration,
+            ...card
+          }) => ({
+            ...card,
+            post: Boolean(card.post),
+            metrics: { Views: views },
+            plan: { angle, caption },
+            missingVideo: !!file && !available(card.id, file, bytes),
+            output: file ? { file, cover, duration } : null,
+          }),
+        )
     : all().map(present),
   settings: {
     ...defaults,
@@ -326,6 +361,42 @@ app.get("/api/account/login", async () => ({
   success: signIn?.success,
 }));
 
+// Dashboard is local until the user explicitly requests an Instagram refresh.
+const dashboardState = () =>
+  JSON.parse(
+    db.prepare("SELECT doc FROM configs WHERE id=2").get()?.doc ??
+      '{"username":""}',
+  );
+const saveDashboard = (value) => {
+  db.prepare("INSERT OR REPLACE INTO configs VALUES(2,?)").run(
+    JSON.stringify(value),
+  );
+  return value;
+};
+let refreshing = false;
+app.get("/api/dashboard", async () => dashboardState());
+app.post("/api/dashboard", async (req) => {
+  if (refreshing) throw Error("An Instagram refresh is in progress.");
+  const saved = dashboardState();
+  if (req.body?.action === "clear") return saveDashboard({ username: "" });
+  if (req.body?.action === "save") {
+    const name = username(req.body.username);
+    return name === saved.username ? saved : saveDashboard({ username: name });
+  }
+  if (
+    req.body?.action !== "refresh" ||
+    !saved.username ||
+    req.body.username !== saved.username
+  )
+    throw Error("Save your Instagram username before refreshing.");
+  refreshing = true;
+  try {
+    const profile = await publicProfile(saved.username);
+    return saveDashboard({ username: saved.username, profile });
+  } finally {
+    refreshing = false;
+  }
+});
 app.post("/api/settings", async (req) => {
   const cfg = settings.parse(req.body);
   db.prepare("INSERT OR REPLACE INTO configs VALUES(1,?)").run(
@@ -420,11 +491,18 @@ app.post("/api/upload", async (req) => {
   }
   return { id, visual };
 });
+app.get("/api/screenshots/:file", async (req, res) => {
+  const file = req.params.file;
+  if (!/^[a-f0-9-]{36}\.png$/.test(file) || !fs.existsSync("data/" + file))
+    return res.code(404).send();
+  return res.type("image/jpeg").send(await thumbnail("data/" + file, true));
+});
 app.post("/api/projects", async (req) => {
   const p = brief.parse(req.body);
   for (const [a, ext] of [
     [p.audio, ".wav"],
     [p.image, ".png"],
+    ...(p.images ?? []).map((id) => [id, ".png"]),
   ])
     if (a && (!a.endsWith(ext) || !fs.existsSync("data/" + a)))
       throw Error("Invalid upload");
@@ -537,10 +615,15 @@ app.get("/media/:id/:file", async (req, res) => {
     ![p.output.file, p.output.subs, p.output.cover].includes(file)
   )
     return res.code(404).send();
-  if (req.query.thumb && file === p.output.cover)
+  if (req.query.thumb && (file === p.output.cover || file === p.output.file)) {
+    if (file === p.output.file || !available(p.id, file))
+      return res
+        .type("image/jpeg")
+        .send(await videoThumbnail(path.join("data", p.id, p.output.file), ff));
     return res
       .type("image/jpeg")
       .send(await thumbnail(path.join("data", p.id, file)));
+  }
   if (req.query.download)
     res.header(
       "Content-Disposition",

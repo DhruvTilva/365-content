@@ -639,49 +639,6 @@ section:not(.title) {
 .quota small {
   color: var(--dim);
 }
-.market-sample {
-  display: flex;
-  align-items: center;
-  gap: clamp(18px, 3vw, 40px);
-  border: 1px solid var(--stroke);
-  border-radius: 14px;
-  background: linear-gradient(105deg, #2656bc24, transparent 80%), var(--panel);
-  overflow: hidden;
-  margin: 0 0 32px;
-}
-.market-sample img {
-  width: clamp(218px, 22vw, 300px);
-  flex: none;
-  aspect-ratio: 1.32;
-  object-fit: cover;
-  object-position: 50% 51%;
-}
-.market-sample > div {
-  padding: 18px 16px 18px 0;
-}
-.market-sample h2 {
-  margin: 9px 0 6px;
-  font-size: clamp(21px, 2vw, 29px);
-}
-.market-sample p {
-  margin: 4px 0 16px;
-}
-.market-sample .flex {
-  margin: 0;
-}
-.market-sample.compact {
-  display: block;
-  margin-top: 24px;
-}
-.market-sample.compact img {
-  display: none;
-}
-.market-sample.compact > div {
-  padding: 20px;
-}
-.market-sample.compact h2 {
-  font-size: 21px;
-}
 .reel-player {
   padding: 14px 18px 4px;
   background: var(--panel);
@@ -706,20 +663,6 @@ section:not(.title) {
 }
 .reel-player .flex {
   justify-content: space-evenly;
-}
-@media (max-width: 700px) {
-  .market-sample {
-    display: block;
-  }
-  .market-sample img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1.6;
-    object-position: 50% 48%;
-  }
-  .market-sample > div {
-    padding: 18px;
-  }
 }
 .create-page .title > button,
 .prompt-tools button,
@@ -879,4 +822,153 @@ section:not(.title) {
   display: block;
   margin-bottom: 6px;
   border-radius: 4px;
+}
+
+.demo-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.demo-steps li,
+.demo-choice {
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 8px;
+  min-width: 0;
+}
+.demo-steps img,
+.demo-choice img {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: contain;
+  background: #080e18;
+  border-radius: 5px;
+}
+.demo-choice img {
+  height: 200px;
+  margin-top: 8px;
+}
+.demo-steps li > div {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+}
+.demo-steps strong {
+  margin-right: auto;
+  font-size: 13px;
+}
+.demo-steps button {
+  padding: 4px 8px;
+  font-size: 18px;
+}
+.library-modes,
+.unfinished-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.library-modes button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.library-modes button:last-child {
+  margin-left: auto;
+}
+.unfinished-project {
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  background: var(--panel);
+  padding: 16px;
+  margin: 10px 0;
+  border: 1px solid var(--edge);
+}
+.unfinished-project div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unfinished-project span {
+  display: block;
+  color: var(--dim);
+  font-weight: 400;
+}
+.unfinished-project small {
+  margin-left: auto;
+}
+.reel-player strong {
+  max-width: 32ch;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  aside {
+    padding-inline: 10px;
+  }
+  nav button {
+    font-size: clamp(12px, 3.4vw, 14px);
+    padding-inline: 3px;
+  }
+}
+
+details.support-picker {
+  border: 0;
+  padding: 0;
+  margin: 0 0 17px;
+  min-width: 0;
+  font-size: 13px;
+}
+.support-picker summary {
+  display: block;
+  font-weight: 400;
+  margin: 0;
+}
+.support-picker summary span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 5px;
+  background: var(--bg);
+  margin-top: 8px;
+  min-height: 43px;
+}
+.support-picker summary svg {
+  flex: none;
+}
+.support-picker[open] summary svg {
+  transform: rotate(180deg);
+}
+.support-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.support-options button {
+  border: 1px solid var(--stroke);
+  padding: 5px 12px;
+}
+.support-options button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.create-page .support-picker,
+.support-picker[open] {
+  grid-column: 1 / -1;
+}
+.support-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  max-height: 210px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.support-list label.check {
+  margin: 0;
+  padding: 6px 2px;
 }

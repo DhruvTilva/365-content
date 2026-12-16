@@ -31,9 +31,30 @@ try {
     if (video.duration < 15) throw Error("Missing cast demo");
   });
   await picker.getByRole("button", { name: "T365 Assistant" }).click();
-  const characters = page.getByLabel("Market characters");
+  const characters = page.getByLabel("Primary host");
   assert.equal(await characters.inputValue(), "T365 Assistant");
+  await characters.selectOption("Market Reporter");
+  const support = page.locator(".support-picker");
+  await support.locator("summary").click();
+  assert.equal(await support.getByLabel("Market Reporter").count(), 0);
+  for (const name of ["Rupee Man", "The Analyst"])
+    await support.getByLabel(name).check();
+  assert.match(
+    await support.locator("summary").innerText(),
+    /Rupee Man, The Analyst/,
+  );
+  await page.screenshot({ path: "/tmp/roles.png", fullPage: true });
+  await characters.selectOption("The Analyst");
+  assert.equal(await support.locator("summary span").innerText(), "Rupee Man");
+  await support.getByRole("button", { name: "Off" }).click();
+  assert.equal(await support.locator("input:checked").count(), 0);
+  await characters.selectOption("Off");
+  assert.equal(await support.count(), 0);
+  assert.equal(await page.getByLabel("Use character voices").count(), 0);
   await characters.selectOption("Auto");
+  await support.locator("summary").click();
+  await support.getByRole("button", { name: "Auto" }).click();
+  await support.locator("summary").click();
   await picker.locator("summary").click();
   await picker.locator("video").waitFor({ state: "detached" });
   await click("Research prompt");
@@ -46,20 +67,14 @@ try {
   }
   assert.equal(texts.size, 5);
   await series.selectOption("0");
-  await page.getByText("Try your own line").click();
-  await page.getByText(/Voice · Market Reporter/).waitFor();
-  await page.getByLabel("Test line").fill("NSE पर भाव ₹1,200 था।");
-  await page.getByLabel("Line delivery").selectOption("Numbers");
-  await click("Hear this line");
-  await page
-    .getByText("Spoken as · एन एस ई पर भाव एक हज़ार दो सौ रुपये था।")
-    .waitFor({ timeout: 90000 });
-  await page.waitForFunction(
-    () => document.querySelector('audio[src^="/preview/"]')?.duration > 0,
-  );
-  await page.getByLabel("Line delivery").selectOption("Aside");
-  assert.equal(await page.locator('audio[src^="/preview/"]').count(), 0);
-  await page.getByText("Try your own line").click();
+  for (const title of [
+    "Try your own line",
+    "Playback & voice options",
+    "Pronunciation dictionary",
+    "Import a storyboard",
+  ]) {
+    assert.equal(await page.getByText(title, { exact: true }).count(), 0);
+  }
   const instructions = page.getByLabel("Reel instructions");
   await instructions.fill("Show Episode 1. Keep it minimal.");
   await page.getByLabel("Topic").fill("BSE settlement");
@@ -76,8 +91,9 @@ try {
     await page.getByLabel("Research notes").inputValue(),
     notes.replaceAll("\r\n", "\n"),
   );
-  await page.getByLabel("Creative workflow").selectOption("Manual");
-  await page.getByLabel("Storyboard JSON").waitFor();
+  assert.equal(await page.getByLabel("Creative workflow").count(), 0);
+  await page.getByRole("button", { name: "Generate Reel" }).waitFor();
+  assert.equal(await page.getByLabel("Storyboard JSON").count(), 0);
   await page.setViewportSize({ width: 390, height: 840 });
   await click("Research prompt");
   assert(
@@ -87,7 +103,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "All series, live prompt, long notes, manual import and mobile layout passed",
+    "All series, live prompt, long notes, simplified production and mobile layout passed",
   );
 } finally {
   await browser.close();

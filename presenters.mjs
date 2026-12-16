@@ -2,7 +2,7 @@ import { restPose } from "./rest-rigs.mjs";
 import { intentFor } from "./performance.mjs";
 import { createCanvas } from "@napi-rs/canvas";
 import { roster } from "./cast.mjs";
-import { actorFor, castPair, guestLine, dialogue } from "./series.mjs";
+import { actorFor, castPair, dialogue } from "./series.mjs";
 import fs from "node:fs";
 
 // PCM16 mono from the speech engines. Match 30 fps animation to playback,
@@ -58,15 +58,15 @@ export function castPanel(
   round = 0,
   peak,
 ) {
-  const name = actorFor(p, s),
-    guest = guestLine(p, s);
-  const pair = castPair(p),
-    partner = pair[guest ? 0 : 1];
+  const name = actorFor(p, s);
+  const [host, guestName] = castPair(p);
+  const guest = name !== host;
+  const partner = guest ? host : guestName;
   const wide =
     dialogue(p) &&
     partner !== name &&
     (cover || i === 0 || i % 3 === 1 || i === p.plan.scenes.length - 1) &&
-    pair.includes(name);
+    Boolean(partner);
   const floor = 1218,
     cx = 494;
   const side = guest ? -1 : 1;

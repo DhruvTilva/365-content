@@ -226,3 +226,91 @@ test("Market Reporter keeps the same market microphone while talking and listeni
     resting.some((v, i) => i % 4 === 1 && v > 145 && v > resting[i - 1] * 1.5),
   );
 });
+
+import { sceneChoices, dialogue } from "../series.mjs";
+test("Reporter leads a wrap with optional specialists and matching voices", () => {
+  const wrap = {
+    ...p,
+    characters: "Market Reporter",
+    series: 0,
+    topic: "Inflation",
+    format: "Narrator",
+    castVoices: true,
+    plan: { scenes: [] },
+  };
+  const lead = { ...s, speaker: "Host", character: "Auto" };
+  const guest = { ...lead, speaker: "Guest", title: "Inflation" };
+  assert.deepEqual(castPair(wrap), ["Market Reporter", "Rupee Man"]);
+  assert.equal(actorFor(wrap, lead), "Market Reporter");
+  assert.equal(
+    actorFor(wrap, { ...lead, character: "Big Whale" }),
+    "Market Reporter",
+  );
+  assert.equal(actorFor(wrap, guest), "Rupee Man");
+  const custom = { ...wrap, supporting: ["Rupee Man", "The Analyst"] };
+  assert.deepEqual(settings.parse(custom).supporting, custom.supporting);
+  assert.match(prompt(custom), /Primary host must be Market Reporter/);
+  assert.match(prompt(custom), /Rupee Man, The Analyst/);
+  assert.deepEqual(sceneChoices(custom), [
+    "Market Reporter",
+    "Rupee Man",
+    "The Analyst",
+  ]);
+  assert.equal(
+    actorFor(custom, { ...guest, title: "Quarterly results" }),
+    "The Analyst",
+  );
+  assert.equal(
+    actorFor(custom, { ...guest, character: "Big Whale" }),
+    "Rupee Man",
+  );
+  assert.equal(
+    castFor(custom, { ...lead, character: "Big Whale" }, 0),
+    "Market Reporter",
+  );
+  assert.notEqual(lineFor(custom, guest).file, lineFor(custom, lead).file);
+  assert.equal(castFor(custom, { ...guest, kind: "bars" }, 0), null);
+  assert.throws(() => settings.parse({ ...wrap, supporting: ["Unknown"] }));
+  assert.throws(() => settings.parse({ ...wrap, supporting: [] }));
+  assert.throws(() =>
+    settings.parse({ ...wrap, supporting: ["Big Whale", "Big Whale"] }),
+  );
+  assert.equal(
+    settings.parse({ ...p, supporting: undefined }).supporting,
+    "Auto",
+  );
+});
+test("Host only overrides old guest lines, and story Off overrides all roles", async () => {
+  const guest = { ...s, speaker: "Guest", character: "The Analyst" };
+  const solo = {
+    ...p,
+    characters: "Market Reporter",
+    supporting: "Off",
+    castVoices: true,
+    format: "Dialogue",
+    plan: { scenes: [guest] },
+  };
+  assert.deepEqual(castPair(solo), ["Market Reporter", null]);
+  assert.equal(dialogue(solo), false);
+  assert.equal(actorFor(solo, guest), "Market Reporter");
+  assert.equal(castFor(solo, guest, 0), "Market Reporter");
+  assert.equal(
+    lineFor(solo, guest).file,
+    lineFor(solo, { ...guest, character: "Auto", speaker: "Host" }).file,
+  );
+  const frame = await stage(solo, guest, 0, 270);
+  assert.ok(frame(0.5, "", true).toBuffer("image/png").length);
+  const none = { ...solo, characters: "Off", supporting: ["The Analyst"] };
+  assert.equal(actorFor(none, guest), null);
+  assert.equal(castFor(none, guest, 0), null);
+  assert.deepEqual(sceneChoices(none), []);
+  assert.deepEqual(
+    castPair({
+      ...p,
+      series: 0,
+      topic: "Inflation",
+      supporting: ["Rupee Man"],
+    }),
+    ["The Analyst", "Rupee Man"],
+  );
+});

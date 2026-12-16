@@ -1,5 +1,4 @@
 import { chromium } from "playwright";
-import sample from "../samples/Dialogue/project.json" with { type: "json" };
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -36,36 +35,56 @@ try {
     console.log(selector, peak);
     assert(peak > 0.03);
   };
-  await page.goto("http://127.0.0.1:" + (process.env.PORT || 3650));
-  await page.locator(".market-sample").waitFor();
-  await page.screenshot({ path: "/tmp/market-home.jpg" });
-  await click("Preview outro");
-  await sound("dialog video");
-  assert(
-    await page
-      .locator("dialog video")
-      .evaluate(
-        (v, output) =>
-          v.currentTime > output.outroStart && v.currentTime < output.logoStart,
-        sample.output,
-      ),
-  );
-  await click("Close sample");
-  await page.waitForFunction(() => {
-    const film = document.querySelector("dialog video");
-    return !film.hasAttribute("src") && film.readyState === 0;
+  await page.route("**/api/state*", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    Object.assign(json.settings, {
+      style: "Paper",
+      characters: "Market Reporter",
+      supporting: ["Big Whale"],
+      format: "Dialogue",
+      castVoices: false,
+      pace: "Brisk",
+      music: true,
+      draft: true,
+      color: "#124567",
+      dictionary: { NSE: "एन एस ई" },
+    });
+    await route.fulfill({ response, json });
   });
+  await page.goto("http://127.0.0.1:" + (process.env.PORT || 3650));
+  await click("Settings");
+  await page.getByRole("heading", { name: "Production defaults" }).waitFor();
+  for (const text of [
+    "Visual style",
+    "Story format",
+    "Primary host",
+    "Supporting characters",
+    "Speaking pace",
+    "Use character voices",
+    "Character pool",
+    "Every Reel ends",
+    "Auto uses dialogue",
+    "Sign in with Codex to generate Reels",
+    "Series previews",
+    "Bull & Bear explain a stock split",
+  ]) {
+    assert.equal(await page.getByText(text, { exact: false }).count(), 0, text);
+  }
+  assert.equal(await page.locator("audio,video").count(), 0);
+  for (const label of [
+    "Original background audio",
+    "Fast preview at 540p",
+    "Brand accent",
+  ]) {
+    assert.equal(await page.getByLabel(label).count(), 1, label);
+  }
+  await page.getByText("Pronunciation dictionary").click();
+  await page.getByRole("heading", { name: "AI connection" }).waitFor();
   const summary = await page.evaluate(
     async () => (await (await fetch("/api/state?cards=1")).json()).projects,
   );
   assert(summary.every((p) => !("research" in p) && !p.plan.scenes));
-  await page.reload();
-  await click("Play with sound");
-  await sound("dialog video");
-  await click("Close sample");
-  await click("Listen to narration");
-  await sound(".market-sample audio");
-  await click("Pause narration");
   await page.setViewportSize({ width: 390, height: 840 });
   assert(
     await page.evaluate(
@@ -93,10 +112,30 @@ try {
   );
   await page.getByLabel("Character in this scene").selectOption("Hide");
   await click("Create");
-  await page.getByLabel("Market characters").selectOption("Off");
+  for (const label of ["Visual style", "Story format", "Primary host"])
+    assert.equal(await page.getByLabel(label).inputValue(), "Auto");
+  assert.equal(
+    await page.locator(".support-picker summary span").innerText(),
+    "Auto",
+  );
+  assert.ok(await page.getByLabel("Use character voices").isChecked());
+  assert.equal(
+    await page.getByLabel("Speaking pace").inputValue(),
+    "Conversational",
+  );
+  // Inspect the new brief without saving a project to the local library.
+  await page.route("**/api/projects", (route) => route.fulfill({ json: {} }));
+  const brief = page.waitForRequest("**/api/projects");
+  await click("Save draft");
+  const data = (await brief).postDataJSON();
+  assert.equal(data.music, true);
+  assert.equal(data.draft, true);
+  assert.equal(data.color, "#124567");
+  assert.deepEqual(data.dictionary, { NSE: "एन एस ई" });
+  await page.getByLabel("Primary host").selectOption("Off");
   await page.getByLabel("Story format").selectOption("Dialogue");
-  assert.equal(await page.getByLabel("Market characters").inputValue(), "Off");
-  console.log("Dashboard, WAV, Library, and independent controls passed");
+  assert.equal(await page.getByLabel("Primary host").inputValue(), "Off");
+  console.log("Settings cleanup, Library playback and Create controls passed");
 } finally {
   await browser.close();
 }

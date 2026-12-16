@@ -1,4 +1,9 @@
-import { portraitNames, suggestedCast } from "./cast.mjs";
+import {
+  portraitNames,
+  suggestedRoles,
+  supportFor,
+  topicHost,
+} from "./cast.mjs";
 export { casts } from "./cast.mjs";
 export const series = [
   "Market Wrap",
@@ -89,6 +94,7 @@ export const defaults = {
   style: "Auto",
   format: "Auto",
   characters: "Auto",
+  supporting: "Auto",
   castVoices: false,
   voice: "Female",
   pace: "Conversational",
@@ -110,6 +116,7 @@ export const weights = {
 export const formats = ["Auto", "Dialogue", "Narrator"];
 export const dialogue = (p) =>
   !p.audio &&
+  (p.characters === "Off" || supportFor(p) !== "Off") &&
   genders.includes(p.voice) &&
   (p.format === "Dialogue" ||
     ((p.format ?? "Auto") === "Auto" && p.series === 3));
@@ -118,31 +125,65 @@ export const guestLine = (p, s) =>
   (s.speaker === "Guest" ||
     ((!s.speaker || s.speaker === "Auto") && /[?？]$/.test(s.speech.trim())));
 
-// Keep speakers consistent through intervening chart and demo shots.
+// Use the same role resolution for scene controls, speech and rendering.
 export function castPair(p) {
-  if (p.characters === "Bull & Bear") return ["Bull Bhai", "Bear Bhai"];
-  const pair = [...suggestedCast(p)];
-  for (const guest of [false, true]) {
-    const assigned = p.plan?.scenes?.find(
-      (s) => portraitNames.includes(s.character) && guestLine(p, s) === guest,
-    );
-    if (assigned) pair[Number(guest)] = assigned.character;
-  }
-  if (portraitNames.includes(p.characters)) pair[0] = p.characters;
-  if (pair[0] === pair[1])
-    pair[1] = pair[0] === "Aam Investor" ? "The Analyst" : "Aam Investor";
-  return pair;
+  const [primary, fallback] = suggestedRoles(p);
+  if (!primary || p.characters === "Bull & Bear") return [primary, fallback];
+  const support = supportFor(p);
+  const scenes = p.plan?.scenes ?? [];
+  const named = (s) => portraitNames.includes(s.character);
+  const assigned = scenes.find(
+    (s) =>
+      named(s) &&
+      s.speaker !== "Guest" &&
+      !guestLine(p, s) &&
+      (!Array.isArray(support) || !support.includes(s.character)),
+  );
+  const host = portraitNames.includes(p.characters)
+    ? primary
+    : (assigned?.character ?? primary);
+  if (support === "Off") return [host, null];
+  const allowed = (name) =>
+    name !== host && (support === "Auto" || support.includes(name));
+  const guest = scenes.find(
+    (s) =>
+      named(s) &&
+      allowed(s.character) &&
+      (s.speaker === "Guest" || guestLine(p, s)),
+  );
+  return [host, guest?.character ?? (allowed(fallback) ? fallback : primary)];
 }
+
+export function sceneChoices(p) {
+  const support = supportFor(p);
+  if (support === "Auto") return portraitNames;
+  const [host] = castPair(p);
+  return host ? [host, ...(Array.isArray(support) ? support : [])] : [];
+}
+
 export function actorFor(p, s) {
   if (p.characters === "Off") return null;
-  if (portraitNames.includes(s.character)) return s.character;
-  return castPair(p)[Number(guestLine(p, s))];
+  const [host, guest] = castPair(p);
+  if (s.speaker === "Host" && portraitNames.includes(p.characters)) return host;
+  const support = supportFor(p);
+  const permitted = (name) =>
+    name === host ||
+    support === "Auto" ||
+    (Array.isArray(support) && support.includes(name));
+  if (portraitNames.includes(s.character) && permitted(s.character))
+    return s.character;
+  if (!guest || !(guestLine(p, s) || s.speaker === "Guest")) return host;
+  const specialist =
+    p.series !== 2 && topicHost([s.title, s.caption, s.speech].join(" "));
+  return specialist && specialist !== host && permitted(specialist)
+    ? specialist
+    : guest;
 }
 // The visual cast is independent from the number of voices.
 export function castFor(p, s, i) {
   if (s.kind !== "dial" || p.characters === "Off" || s.character === "Hide")
     return null;
-  if (portraitNames.includes(s.character)) return s.character;
+  if (portraitNames.includes(s.character)) return actorFor(p, s);
   if (p.characters === "Bull & Bear") return p.characters;
   if (portraitNames.includes(p.characters)) return actorFor(p, s);
   const end = i === p.plan.scenes.length - 1;

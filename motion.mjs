@@ -1,3 +1,4 @@
+import { demoImage } from "./screenshots.mjs";
 import { castPanel, exchange } from "./presenters.mjs";
 import { castFor, guestLine, dialogue } from "./series.mjs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
@@ -8,8 +9,8 @@ const clamp = (x) => Math.max(0, Math.min(1, x)),
 export async function stage(p, s, i, w) {
   const cv = createCanvas(w, (w * 16) / 9),
     c = cv.getContext("2d");
-  const img =
-    s.kind === "demo" && p.image ? await loadImage("data/" + p.image) : null;
+  const file = demoImage(p, s);
+  const img = file ? await loadImage("data/" + file) : null;
   const bright =
     p.style === "Paper" ||
     (p.style === "Auto" && [1, 3].includes(p.series) && i % 2 === 1);

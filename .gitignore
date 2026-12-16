@@ -10,3 +10,6 @@ voices/
 __pycache__/
 *.log
 .audio-test/
+
+# Local videos added to the Library
+/reels/

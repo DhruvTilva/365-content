@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { localLibrary, localVideo } from "../library.mjs";
+test("Local Reel refresh skips broken files and never exposes unrelated files", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "studio-library-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const library = localLibrary(folder, null);
+  const put = (name) => path.join(folder, name);
+  fs.writeFileSync(put("bad.mp4"), "broken");
+  fs.writeFileSync(put("unfinished.tmp.mp4"), "");
+  fs.writeFileSync(put("private.txt"), "");
+  assert.deepEqual(await library.list(), { videos: [], skipped: ["bad.mp4"] });
+  const file = put("Example one.MP4");
+  fs.copyFileSync("samples/Cast/Meet-the-cast.mp4", file);
+  const { videos } = await library.list();
+  assert.equal(videos.length, 1);
+  assert.equal(videos[0].topic, "Example one");
+  assert(videos[0].output.duration > 0);
+  assert.equal(library.resolve(videos[0].id), file);
+  assert.equal(library.resolve("../private.txt"), null);
+  assert.equal(localVideo(file, 50), null);
+  fs.unlinkSync(file);
+  assert.equal(library.resolve(videos[0].id), null);
+  assert.equal((await library.list()).videos.length, 0);
+});
