@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+voices/
+.npm/
+.uv*/
+.venv/
+.browsers/
+.env
+__pycache__/
+*.log
+.audio-test/

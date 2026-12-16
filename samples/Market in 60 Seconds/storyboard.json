@@ -1,0 +1,158 @@
+{
+  "plan": {
+    "hooks": [
+      "Result day ka jhatka",
+      "Kitni girawat?",
+      "Dono index laal"
+    ],
+    "angle": "Election day sell-off",
+    "caption": "Election day sell-off · Historical example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "June 4 close. Nifty 21884.50, down 1379.40. Sensex 72079.05, down 4389.73. Election results and partial recovery.",
+        "url": "https://indianexpress.com/article/business/market/sensex-nifty-plunge-6-after-election-trends-suggest-weaker-mandate-for-bjp-led-nda-9371625/lite/",
+        "event": "2024-06-04",
+        "published": "2024-06-04",
+        "evidence": "June 4 close. Nifty 21884.50, down 1379.40. Sensex 72079.05, down 4389.73. Election results and partial recovery.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing.",
+        "type": "fact"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Result day ka jhatka",
+        "hero": "04 JUN",
+        "speech": "चार जून, दो हज़ार चौबीस। चुनाव के नतीजे आए, मार्केट हिल गया।",
+        "caption": "4 June 2024. Chunav ke nateeje aaye, market hil gaya.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 04 JUN in sync with the spoken line."
+      },
+      {
+        "title": "Kitni girawat?",
+        "hero": "-5.93%",
+        "speech": "निफ़्टी एक ही दिन में करीब छह परसेंट गिर गया।",
+        "caption": "Nifty ek hi din mein kareeb 6% gir gaya.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal -5.93% in sync with the spoken line."
+      },
+      {
+        "title": "Dono index laal",
+        "hero": "Change (%)",
+        "speech": "सेंसेक्स भी लगभग उतना ही गिरा। दोनों लाल निशान में बंद हुए।",
+        "caption": "Sensex bhi lagbhag utna hi gira. Dono laal band hue.",
+        "kind": "bars",
+        "points": [
+          {
+            "label": "NIFTY",
+            "value": -5.93
+          },
+          {
+            "label": "SENSEX",
+            "value": -5.74
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal Change (%) in sync with the spoken line."
+      },
+      {
+        "title": "Nifty ka close",
+        "hero": "21,884.50",
+        "speech": "बाज़ार बंद हुआ तो निफ़्टी इक्कीस हज़ार नौ सौ के भी नीचे था।",
+        "caption": "Close par Nifty 21,900 ke bhi neeche tha.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 21,884.50 in sync with the spoken line."
+      },
+      {
+        "title": "Kyun gira bazaar?",
+        "hero": "MANDATE",
+        "speech": "एक वजह थी, उम्मीद से कमज़ोर बहुमत के संकेत।",
+        "caption": "Ek wajah thi, ummeed se kamzor bahumat ke sanket.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal MANDATE in sync with the spoken line."
+      },
+      {
+        "title": "Close hi poori story?",
+        "hero": "RECOVERY",
+        "speech": "दोपहर में थोड़ी रिकवरी भी हुई। इसलिए क्लोज़ से पूरी कहानी नहीं दिखती।",
+        "caption": "Dopahar mein recovery bhi hui. Close poori kahani nahi batata.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal RECOVERY in sync with the spoken line."
+      }
+    ]
+  },
+  "output": {
+    "file": "57e9e07ae7573f26f12237.mp4",
+    "cover": "c80093062a8f21557b2694.png",
+    "subs": "57e9e07ae7573f26f12237.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 5.766666666666667
+      },
+      {
+        "start": 5.766666666666667,
+        "end": 9.6
+      },
+      {
+        "start": 9.6,
+        "end": 14.833333333333334
+      },
+      {
+        "start": 14.833333333333334,
+        "end": 19.833333333333332
+      },
+      {
+        "start": 19.833333333333332,
+        "end": 24.033333333333335
+      },
+      {
+        "start": 24.033333333333335,
+        "end": 30
+      }
+    ],
+    "width": 1080,
+    "report": "mean_volume: -19.6 dB\r",
+    "bytes": 7437273
+  },
+  "issues": [
+    "Verify every claim against its source",
+    "Resolve licensing, disclosures and regulatory status",
+    "Check audio, captions, visuals and product accuracy",
+    "Editorial score below 90"
+  ],
+  "review": "Draft. Human approval pending."
+}

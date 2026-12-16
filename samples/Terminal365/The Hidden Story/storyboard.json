@@ -1,0 +1,170 @@
+{
+  "duration": 30,
+  "provider": "Codex",
+  "style": "Paper",
+  "voice": "F5",
+  "pace": "Conversational",
+  "color": "#2563EB",
+  "music": false,
+  "draft": false,
+  "dictionary": {},
+  "series": 1,
+  "date": "1994-04-01",
+  "topic": "Trading moved to a screen · Terminal365",
+  "research": "NSE FY 2024–25 annual report p.13. 1994–95 screen based NEAT system, equity and wholesale debt.",
+  "sources": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/NSE_Integrated_Annual_Report_for_FY_2024-25.pdf#page=13",
+  "plan": {
+    "hooks": [
+      "Ek screen ne kya badla?",
+      "Exchange ka naya daur",
+      "Screen par trading"
+    ],
+    "angle": "Trading moved to a screen",
+    "caption": "Trading moved to a screen · Historical example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "NSE FY 2024–25 annual report p.13. 1994–95 screen based NEAT system, equity and wholesale debt.",
+        "type": "fact",
+        "url": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/NSE_Integrated_Annual_Report_for_FY_2024-25.pdf#page=13",
+        "event": "FY 1994–95",
+        "published": "FY 2024–25",
+        "evidence": "NSE FY 2024–25 annual report p.13. 1994–95 screen based NEAT system, equity and wholesale debt.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Ek screen ne kya badla?",
+        "hero": "1994–95",
+        "caption": "Socho, ek poori market ko screen par kaise laaye honge?",
+        "speech": "कभी सोचा है, पूरे मार्केट को एक कंप्यूटर स्क्रीन पर कैसे लेकर आए होंगे?",
+        "direction": "Reveal 1994–95 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Exchange ka naya daur",
+        "hero": "NSE",
+        "caption": "Kahani hai NSE ke shuruaati dinon ki.",
+        "speech": "चलो, ज़रा पीछे चलते हैं। ये बात है एन एस ई के शुरुआती दिनों की।",
+        "direction": "Reveal NSE in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Screen par trading",
+        "hero": "NEAT",
+        "caption": "1994–95 ke financial year mein electronic trading shuru hui.",
+        "speech": "उन्नीस सौ चौरानवे से पचानवे वाले साल में वहाँ इलेक्ट्रॉनिक ट्रेडिंग की शुरुआत हुई।",
+        "direction": "Reveal NEAT in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "timeline",
+        "points": [
+          {
+            "label": "Electronic trading",
+            "value": 1994
+          },
+          {
+            "label": "Financial year ends",
+            "value": 1995
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Naam mein kya hai?",
+        "hero": "NEAT",
+        "caption": "Is system ka naam tha NEAT. Naam chhota, kaam bada.",
+        "speech": "पता है उस सिस्टम का नाम क्या था? नीट। नाम छोटा सा, पर काम बड़ा।",
+        "direction": "Reveal NEAT in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Shares se aage",
+        "hero": "2 MARKETS",
+        "caption": "Dilchasp baat? Kahani sirf shares ki nahi thi.",
+        "speech": "और एक बात जो मुझे दिलचस्प लगी, ये सिर्फ़ शेयरों तक सीमित नहीं था।",
+        "direction": "Reveal 2 MARKETS in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Do alag bazaar",
+        "hero": "EQUITY + DEBT",
+        "caption": "Equity aur wholesale debt, dono mein screen par trading.",
+        "speech": "इक्विटी हो या होलसेल डेट, दोनों की ट्रेडिंग अब स्क्रीन पर हो रही थी।",
+        "direction": "Reveal EQUITY + DEBT in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "id": "brand-1",
+  "label": "The Hidden Story",
+  "output": {
+    "file": "2fefcf6a448809ea6a9dd3.mp4",
+    "cover": "24458e5e47fdefcdade845.png",
+    "subs": "2fefcf6a448809ea6a9dd3.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 4.633333333333334
+      },
+      {
+        "start": 4.633333333333334,
+        "end": 8.766666666666667
+      },
+      {
+        "start": 8.766666666666667,
+        "end": 14.133333333333333
+      },
+      {
+        "start": 14.133333333333333,
+        "end": 18.4
+      },
+      {
+        "start": 18.4,
+        "end": 22.733333333333334
+      },
+      {
+        "start": 22.733333333333334,
+        "end": 26.9
+      }
+    ],
+    "outroStart": 26.9,
+    "duration": 29.6,
+    "rate": 1,
+    "width": 1080,
+    "report": "mean_volume: -18.9 dB\r",
+    "bytes": 7063815
+  }
+}

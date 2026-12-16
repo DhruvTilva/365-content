@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:05,203
+4 June ko Sensex zyada gira ya Nifty? Dhyan se dekhna.
+
+2
+00:00:05,233 --> 00:00:10,437
+Sensex kareeb 4,400 points gira. Nifty kareeb 1,400.
+
+3
+00:00:10,467 --> 00:00:15,937
+Toh Sensex zyada gira? Rukiye. Dono ka base alag tha.
+
+4
+00:00:15,967 --> 00:00:21,037
+Girawat ko pichhle close se divide karo. Tasveer badalti hai.
+
+5
+00:00:21,067 --> 00:00:24,870
+Percent mein dekhein toh Nifty thoda zyada gira.
+
+6
+00:00:24,900 --> 00:00:29,970
+Yahi hai points ka jaal. Agli baar pehle percent check karna.

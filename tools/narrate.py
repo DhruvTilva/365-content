@@ -1,0 +1,108 @@
+"""Offline speech-only engines. Inputs are validated by the local server."""
+import json
+import os
+import sys
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+
+class Inaya:
+    rate = 24000
+
+    def __init__(self):
+        os.environ["HF_HOME"] = str(Path("data/hf").resolve())
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        import torch
+        from pocket_tts.models.tts_model import TTSModel
+
+        torch.set_num_threads(3)
+        root = Path("voices/indus").resolve()
+        config = Path("data/inaya.yaml")
+        config.write_text((root / "config.yaml").read_text("utf8").replace(
+            "hf://__REPO__", root.as_posix()), encoding="utf8")
+        self.torch = torch
+        self.model = TTSModel.load_model(config=str(config), quantize=False)
+        self.model.has_voice_cloning = False
+        self.state = self.model.get_state_for_audio_prompt(str(root / "voices/inaya.safetensors"))
+
+    def generate(self, text, take):
+        self.torch.manual_seed(23 + take)
+        chunks = self.model.generate_audio_stream(model_state=self.state,
+            text_to_generate=text, max_tokens=80)
+        return self.torch.cat(list(chunks), dim=-1).flatten().detach().numpy()
+
+
+class Supertonic:
+    """Supertonic 3 ONNX inference for the two licensed stock voices."""
+    rate = 44100
+
+    def __init__(self, voice):
+        import onnxruntime as ort
+
+        root = Path("voices/s3")
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 3
+        self.models = {name: ort.InferenceSession(
+            str(root / "onnx" / (name + ".onnx")), opts, providers=["CPUExecutionProvider"])
+            for name in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")}
+        self.index = json.loads((root / "onnx/unicode_indexer.json").read_text("utf8"))
+        style = json.loads((root / "voice_styles" / (voice + ".json")).read_text("utf8"))
+        self.styles = {k: np.asarray(style[k]["data"], np.float32).reshape(style[k]["dims"])
+                       for k in ("style_dp", "style_ttl")}
+
+    def infer(self, name, **inputs):
+        return self.models[name].run(None, inputs)[0]
+
+    def generate(self, text, take):
+        line = text.replace("।", ".").strip()
+        if not line.endswith((".", "!", "?", ",")):
+            line += "."
+        text = unicodedata.normalize("NFKD", "<hi>" + line + "</hi>")
+        inputs = dict(text_ids=np.array([[self.index[ord(c)] for c in text]], np.int64),
+                      text_mask=np.ones((1, 1, len(text)), np.float32))
+        seconds = self.infer("duration_predictor", **inputs, style_dp=self.styles["style_dp"]).item()
+        if not .25 < seconds < 28:
+            raise ValueError("Split the narration into shorter lines.")
+        frames = int(self.rate * seconds / 1.07)
+        length = (frames + 3071) // 3072
+        embedding = self.infer("text_encoder", **inputs, style_ttl=self.styles["style_ttl"])
+        z = np.random.default_rng(24 + take).standard_normal((1, 144, length)).astype(np.float32)
+        steps = 8
+        for i in range(steps):
+            z = self.infer("vector_estimator", noisy_latent=z, text_emb=embedding,
+                           style_ttl=self.styles["style_ttl"], text_mask=inputs["text_mask"],
+                           latent_mask=np.ones((1, 1, length), np.float32),
+                           current_step=np.float32([i]), total_step=np.float32([steps]))
+        return self.infer("vocoder", latent=z).flatten()[:frames]
+
+
+def trim(wave, rate):
+    # Keep quiet consonants and breaths. Only remove excess room at the edges.
+    if not np.isfinite(wave).all():
+        raise ValueError("Invalid speech output")
+    active = np.flatnonzero(np.abs(wave) > .009)
+    if active.size < rate * .02:
+        raise ValueError("No intelligible audio, try another take")
+    wave = wave[max(0, active[0] - int(rate * .045)):active[-1] + int(rate * .095)].copy()
+    fade = np.linspace(0, 1, min(rate // 200, len(wave) // 2))
+    wave[:len(fade)] *= fade
+    wave[-len(fade):] *= fade[::-1]
+    # Gently match active speech levels across takes, without peak-pumping.
+    rms = np.sqrt(np.mean(wave ** 2))
+    return wave * min(.91 / np.max(abs(wave)), .125 / max(.001, rms))
+
+
+if __name__ == "__main__":
+    data = json.load(sys.stdin.buffer)
+    voice = data["voice"]
+    if voice not in ("inaya", "M4", "F5"):
+        raise ValueError("Unknown voice")
+    engine = Inaya() if voice == "inaya" else Supertonic(voice)
+    for text, take, output in data["lines"]:
+        wave = trim(engine.generate(text, take), engine.rate)
+        sf.write(output + ".tmp.wav", wave, engine.rate)
+        os.replace(output + ".tmp.wav", output)
+        print(len(wave) / engine.rate, flush=True)

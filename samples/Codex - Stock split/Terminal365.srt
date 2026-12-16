@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:04,870
+Price aadha, phir bhi ek rupaya nahi dooba?
+
+2
+00:00:04,900 --> 00:00:09,503
+Ek kaju katli, do tukde. Mithai kitni badhi?
+
+3
+00:00:09,533 --> 00:00:13,970
+Mithai wahi. 2-for-1 split mein bhi yahi logic.
+
+4
+00:00:14,000 --> 00:00:18,703
+Maan lo, 10 shares ab 20 ho gaye.
+
+5
+00:00:18,733 --> 00:00:24,203
+10 x ₹100 = 20 x ₹50 = ₹1,000
+
+6
+00:00:24,233 --> 00:00:29,970
+Split se ₹0 change. Market price alag se badal sakta hai.

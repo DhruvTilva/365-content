@@ -1,0 +1,5 @@
+# Decisions
+Node 22.23+ and built-in SQLite keep persistence local. React and Vite provide a single-page editor. Fastify validates requests. Zod defines the AI contract. Canvas via @napi-rs/canvas provides deterministic, CPU-rendered vector scenes without browser screenshot latency. Playwright is for browser checks. Remotion eligibility depends on team size (https://www.remotion.dev/license).
+FFmpeg as a separate executable handles H.264 and AAC. See https://ffmpeg.org/legal.html for GPL builds and distribution obligations. Install dependencies locally, do not bundle third-party binaries into a release.
+Kokoro-82M (Apache 2.0, https://huggingface.co/hexgrad/Kokoro-82M) on CPU via ONNX. Hindi pronunciation uses eSpeak NG as a phoneme front end. Larger Indic Parler model deferred for memory and generative architecture constraints. Azure free voice rights insufficient under https://www.microsoft.com/licensing/terms/en-US/productoffering/MicrosoftAzure/allprograms.
+Inter and Barlow Condensed under OFL. Keep font notices. Use original synthesized sound and graphics or approved uploads only.

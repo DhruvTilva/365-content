@@ -1,0 +1,2 @@
+# ₹0 additional subscriptions
+No metered APIs. Codex uses the signed-in user's included allowance. Check account and credit availability before each turn. Disable auto-reload externally. See https://help.openai.com/en/articles/12642688. Claude Pro uses manual exchange to avoid programmatic billing. Never enable usage credits. No cloud rendering or stock subscriptions. Users supply their own hardware, disk, connectivity and existing login. If an account is unavailable, import validated creative JSON and continue offline.

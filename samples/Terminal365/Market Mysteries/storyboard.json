@@ -1,0 +1,197 @@
+{
+  "duration": 30,
+  "provider": "Codex",
+  "style": "Auto",
+  "voice": "inaya",
+  "pace": "Conversational",
+  "color": "#2563EB",
+  "music": false,
+  "draft": false,
+  "dictionary": {},
+  "series": 3,
+  "date": "2026-12-15",
+  "topic": "Stock split · Terminal365",
+  "research": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+  "sources": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+  "plan": {
+    "hooks": [
+      "Shares double!",
+      "Pehle ka hisaab",
+      "Total kitna?"
+    ],
+    "angle": "Double shares, double paisa?",
+    "caption": "Double shares, double paisa? · Illustrative example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+        "type": "fact",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+        "event": "Illustration",
+        "published": "Undated",
+        "evidence": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Paise bhi aadhe?",
+        "hero": "2 : 1",
+        "caption": "Share ka bhaav aadha. Toh paise bhi aadhe?",
+        "speech": "एक बात बताओ, शेयर का भाव आधा हो गया। तो क्या तुम्हारे पैसे भी आधे हो गए?",
+        "direction": "Reveal 2 : 1 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Pehle ka hisaab",
+        "hero": "10 × 100",
+        "caption": "Maan lo, 10 shares hain, 100 rupaye ke.",
+        "speech": "मान लो तुम्हारे पास दस शेयर्स हैं। और हर शेयर की कीमत है सौ रुपये।",
+        "direction": "Reveal 10 × 100 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Total kitna?",
+        "hero": "1,000",
+        "caption": "Total kitna hua? Poore 1,000 rupaye.",
+        "speech": "तो टोटल कितने हुए? पूरे एक हज़ार रुपये।",
+        "direction": "Reveal 1,000 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Ek ka do",
+        "hero": "₹100 → ₹50 + ₹50",
+        "caption": "Stock split hua. Har share ki jagah do shares mile.",
+        "speech": "अब हुआ स्टॉक स्प्लिट। हर एक शेयर की जगह तुम्हें दो शेयर मिल गए।",
+        "direction": "Reveal ₹100 → ₹50 + ₹50 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "PART A",
+            "value": 50
+          },
+          {
+            "label": "PART B",
+            "value": 50
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Share count",
+        "hero": "Shares",
+        "caption": "Ab 20 shares, 50 rupaye ke. Hisaab lagao.",
+        "speech": "अब बीस शेयर हैं, पचास रुपये के। ज़रा हिसाब लगाओ।",
+        "direction": "Reveal Shares in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "bars",
+        "points": [
+          {
+            "label": "BEFORE",
+            "value": 10
+          },
+          {
+            "label": "AFTER",
+            "value": 20
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Wahi total",
+        "hero": "1,000",
+        "caption": "Wahi 1,000! Badli sirf ginti aur keemat.",
+        "speech": "वही एक हज़ार! तो बदला क्या? बस शेयरों की गिनती और उनका भाव।",
+        "direction": "Reveal 1,000 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Aur uske baad?",
+        "hero": "MARKET PRICE",
+        "caption": "Baad mein market price badal sakta hai. Woh alag baat hai.",
+        "speech": "हाँ, इसके बाद मार्केट में भाव ऊपर नीचे हो सकता है। वो अलग बात है।",
+        "direction": "Ease out on the distinction between a split and later price moves.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "id": "brand-3",
+  "label": "Market Mysteries",
+  "output": {
+    "file": "e627ff8945efc0cc9ce2f8.mp4",
+    "cover": "6525b28e486350487f92a9.png",
+    "subs": "e627ff8945efc0cc9ce2f8.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 5.433333333333334
+      },
+      {
+        "start": 5.433333333333334,
+        "end": 10.166666666666666
+      },
+      {
+        "start": 10.166666666666666,
+        "end": 13.066666666666666
+      },
+      {
+        "start": 13.066666666666666,
+        "end": 17.066666666666666
+      },
+      {
+        "start": 17.066666666666666,
+        "end": 20.8
+      },
+      {
+        "start": 20.8,
+        "end": 25.266666666666666
+      },
+      {
+        "start": 25.266666666666666,
+        "end": 30
+      }
+    ],
+    "outroStart": 30,
+    "duration": 32.7,
+    "rate": 0.94,
+    "width": 1080,
+    "report": "mean_volume: -19.2 dB\r",
+    "bytes": 6130587
+  }
+}

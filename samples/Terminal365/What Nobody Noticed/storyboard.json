@@ -1,0 +1,188 @@
+{
+  "duration": 30,
+  "provider": "Codex",
+  "style": "Midnight",
+  "voice": "M4",
+  "pace": "Conversational",
+  "color": "#2563EB",
+  "music": false,
+  "draft": false,
+  "dictionary": {},
+  "series": 4,
+  "date": "2024-06-04",
+  "topic": "The points trap · Terminal365",
+  "research": "Nifty and Sensex June 4 close. Reconstruct previous close from point changes, then divide: 1379.4/23263.9 and 4389.73/76468.78.",
+  "sources": "https://indianexpress.com/article/business/market/sensex-nifty-plunge-6-after-election-trends-suggest-weaker-mandate-for-bjp-led-nda-9371625/lite/",
+  "plan": {
+    "hooks": [
+      "Kaun zyada gira?",
+      "Points ka jaal",
+      "Seedha jawab?"
+    ],
+    "angle": "The points trap",
+    "caption": "The points trap · Historical example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "Nifty and Sensex June 4 close. Reconstruct previous close from point changes, then divide: 1379.4/23263.9 and 4389.73/76468.78.",
+        "type": "fact",
+        "url": "https://indianexpress.com/article/business/market/sensex-nifty-plunge-6-after-election-trends-suggest-weaker-mandate-for-bjp-led-nda-9371625/lite/",
+        "event": "2024-06-04",
+        "published": "2024-06-04",
+        "evidence": "Nifty and Sensex June 4 close. Reconstruct previous close from point changes, then divide: 1379.4/23263.9 and 4389.73/76468.78.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Kaun zyada gira?",
+        "hero": "4 JUN 2024",
+        "caption": "4 June ko Sensex zyada gira ya Nifty? Dhyan se dekhna.",
+        "speech": "चार जून का एक सवाल है। उस दिन ज़्यादा कौन गिरा था, सेंसेक्स या निफ़्टी?",
+        "direction": "Reveal 4 JUN 2024 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Points ka jaal",
+        "hero": "Points lost",
+        "caption": "Sensex kareeb 4,400 points gira. Nifty kareeb 1,400.",
+        "speech": "सेंसेक्स करीब चवालीस सौ पॉइंट गिरा, और निफ़्टी करीब चौदह सौ।",
+        "direction": "Reveal Points lost in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "bars",
+        "points": [
+          {
+            "label": "SENSEX",
+            "value": 4389.73
+          },
+          {
+            "label": "NIFTY",
+            "value": 1379.4
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Seedha jawab?",
+        "hero": "WAIT",
+        "caption": "Toh Sensex zyada gira? Rukiye. Dono ka base alag tha.",
+        "speech": "तो जवाब सेंसेक्स होना चाहिए, है ना? लेकिन दोनों की शुरुआत अलग लेवल से हुई थी।",
+        "direction": "Reveal WAIT in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Pichhla close",
+        "hero": "Index level",
+        "caption": "Girawat ko pichhle close se divide karo. Tasveer badalti hai.",
+        "speech": "अब दोनों की गिरावट को उनके पिछले क्लोज़ से डिवाइड करके देखो।",
+        "direction": "Reveal Index level in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "SENSEX",
+            "value": 76468.78
+          },
+          {
+            "label": "NIFTY",
+            "value": 23263.9
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Percentage change",
+        "hero": "Change (%)",
+        "caption": "Percent mein dekhein toh Nifty thoda zyada gira.",
+        "speech": "परसेंट के हिसाब से देखोगे, तो निफ़्टी थोड़ा ज़्यादा गिरा था।",
+        "direction": "Reveal Change (%) in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "tiles",
+        "points": [
+          {
+            "label": "SENSEX",
+            "value": -5.74
+          },
+          {
+            "label": "NIFTY",
+            "value": -5.93
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Same scale, please",
+        "hero": "%",
+        "caption": "Yahi hai points ka jaal. Agli baar pehle percent check karna.",
+        "speech": "बस यही है पॉइंट्स का चक्कर। अगली बार तुलना करो, तो परसेंट भी देख लेना।",
+        "direction": "Reveal % in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "id": "brand-4",
+  "label": "What Nobody Noticed",
+  "output": {
+    "file": "b6699f8f4c4ce40f490f48.mp4",
+    "cover": "b82f687f184244082584d2.png",
+    "subs": "b6699f8f4c4ce40f490f48.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 5.2
+      },
+      {
+        "start": 5.2,
+        "end": 9.266666666666667
+      },
+      {
+        "start": 9.266666666666667,
+        "end": 14.9
+      },
+      {
+        "start": 14.9,
+        "end": 18.333333333333332
+      },
+      {
+        "start": 18.333333333333332,
+        "end": 21.833333333333332
+      },
+      {
+        "start": 21.833333333333332,
+        "end": 26.7
+      }
+    ],
+    "outroStart": 26.7,
+    "duration": 29.4,
+    "rate": 0.925,
+    "width": 1080,
+    "report": "mean_volume: -19.1 dB\r",
+    "bytes": 5188093
+  }
+}

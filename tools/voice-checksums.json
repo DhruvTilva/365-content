@@ -1,0 +1,16 @@
+{
+  "indus/config.yaml": "8ea0961c227805c6a7f131a695e592cccb5466ede6f7865068692348a525f243",
+  "indus/voices/inaya.safetensors": "85e5964df263fb6cf93de881d79dd9a9b05b6e8c2a8350723e7cfee27604530f",
+  "indus/model.safetensors": "b9230a58d35149d88cc7af251374859fbd030fbc47022a1045d0321e8ed01cb5",
+  "indus/tokenizer.model": "021f2219302c000196c5ede00061fcb47ce5f45104e8bc713775c279de5b3357",
+  "indus/LICENSE.md": "5a896e1ac377f5a5e21de9baffca38b3f05f9446042d4d81500ad7f2d2c3e1f8",
+  "s3/LICENSE": "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f",
+  "s3/voice_styles/F5.json": "45966e73316415626cf41a7d1c6f3b4c70dbc1ba2bee5c1978ef0ce33244fc8d",
+  "s3/voice_styles/M4.json": "ca8eefad4fcd989c9379032ff3e50738adc547eeb5e221b82593a6d7b3bac303",
+  "s3/onnx/duration_predictor.onnx": "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db",
+  "s3/onnx/text_encoder.onnx": "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff",
+  "s3/onnx/tts.json": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09",
+  "s3/onnx/unicode_indexer.json": "9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f",
+  "s3/onnx/vector_estimator.onnx": "883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c",
+  "s3/onnx/vocoder.onnx": "085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba"
+}

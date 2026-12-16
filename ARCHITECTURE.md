@@ -1,0 +1,4 @@
+# Local studio
+One Windows user. Browser → same-origin Fastify → SQLite snapshots + project directories. A serial worker persists transitions. Jobs resume from saved JSON and immutable, content-addressed audio and shot files. Temporary output becomes downloadable only after a successful render. Keep old revisions for recovery.
+The provider boundary accepts only schema-checked JSON. Never interpret a model response as a command, asset path or approval. Treat every citation as unconfirmed until a person compares source text. Local rendering has no need to fetch user URLs. Use local uploads, never remote embeds.
+Save a backup of data with the app stopped. Move the directory with the database to migrate. Never copy personal authentication files.

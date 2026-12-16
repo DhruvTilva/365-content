@@ -1,0 +1,168 @@
+{
+  "plan": {
+    "hooks": [
+      "Shares double!",
+      "Pehle ka hisaab",
+      "Total kitna?"
+    ],
+    "angle": "Double shares, double paisa?",
+    "caption": "Double shares, double paisa? · Illustrative example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+        "event": "Illustration",
+        "published": "Undated",
+        "evidence": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing.",
+        "type": "fact"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Shares double!",
+        "hero": "2 : 1",
+        "speech": "सुबह दस शेयर थे, अब बीस हैं। क्या पैसे डबल हो गए?",
+        "caption": "Subah 10 shares the, ab 20 hain. Paise double ho gaye?",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 2 : 1 in sync with the spoken line."
+      },
+      {
+        "title": "Pehle ka hisaab",
+        "hero": "10 × 100",
+        "speech": "मान लो आपके पास दस शेयर हैं, हर एक सौ रुपये का।",
+        "caption": "Maan lo 10 shares hain, har ek 100 rupaye ka.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 10 × 100 in sync with the spoken line."
+      },
+      {
+        "title": "Total kitna?",
+        "hero": "1,000",
+        "speech": "तो आपके शेयरों की कुल कीमत हुई, एक हज़ार रुपये।",
+        "caption": "Toh shares ki kul keemat hui 1,000 rupaye.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 1,000 in sync with the spoken line."
+      },
+      {
+        "title": "Ek ka do",
+        "hero": "₹100 → ₹50 + ₹50",
+        "speech": "अब एक शेयर दो में बँटा। दोनों पचास पचास रुपये के।",
+        "caption": "Ab ek share do mein bata. Dono 50 rupaye ke.",
+        "kind": "split",
+        "points": [
+          {
+            "label": "PART A",
+            "value": 50
+          },
+          {
+            "label": "PART B",
+            "value": 50
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal ₹100 → ₹50 + ₹50 in sync with the spoken line."
+      },
+      {
+        "title": "Share count",
+        "hero": "Shares",
+        "speech": "अब शेयर हैं बीस। बीस गुना पचास करके देखो।",
+        "caption": "Ab shares hain 20. Bees guna pachaas karke dekho.",
+        "kind": "bars",
+        "points": [
+          {
+            "label": "BEFORE",
+            "value": 10
+          },
+          {
+            "label": "AFTER",
+            "value": 20
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal Shares in sync with the spoken line."
+      },
+      {
+        "title": "Wahi total",
+        "hero": "1,000",
+        "speech": "वही एक हज़ार। स्प्लिट से गिनती बदली, आपकी कुल दौलत नहीं।",
+        "caption": "Wahi 1,000. Split se ginti badli, kul daulat nahi.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 1,000 in sync with the spoken line."
+      }
+    ]
+  },
+  "output": {
+    "file": "b76eea7632ed806f0e8f10.mp4",
+    "cover": "fc657c5e9dd8053b2a0d07.png",
+    "subs": "b76eea7632ed806f0e8f10.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 5.166666666666667
+      },
+      {
+        "start": 5.166666666666667,
+        "end": 10.066666666666666
+      },
+      {
+        "start": 10.066666666666666,
+        "end": 14.766666666666667
+      },
+      {
+        "start": 14.766666666666667,
+        "end": 19.866666666666667
+      },
+      {
+        "start": 19.866666666666667,
+        "end": 24.533333333333335
+      },
+      {
+        "start": 24.533333333333335,
+        "end": 30
+      }
+    ],
+    "width": 1080,
+    "report": "mean_volume: -19.9 dB\r",
+    "bytes": 5647090
+  },
+  "issues": [
+    "Resolve incorrect financial arithmetic",
+    "Verify every claim against its source",
+    "Resolve licensing, disclosures and regulatory status",
+    "Check audio, captions, visuals and product accuracy",
+    "Editorial score below 90"
+  ],
+  "review": "Draft. Human approval pending."
+}

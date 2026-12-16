@@ -1,0 +1,176 @@
+{
+  "plan": {
+    "hooks": [
+      "Kaun zyada gira?",
+      "Points ka jaal",
+      "Seedha jawab?"
+    ],
+    "angle": "The points trap",
+    "caption": "The points trap · Historical example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "Nifty and Sensex June 4 close. Reconstruct previous close from point changes, then divide: 1379.4/23263.9 and 4389.73/76468.78.",
+        "url": "https://indianexpress.com/article/business/market/sensex-nifty-plunge-6-after-election-trends-suggest-weaker-mandate-for-bjp-led-nda-9371625/lite/",
+        "event": "2024-06-04",
+        "published": "2024-06-04",
+        "evidence": "Nifty and Sensex June 4 close. Reconstruct previous close from point changes, then divide: 1379.4/23263.9 and 4389.73/76468.78.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing.",
+        "type": "fact"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Kaun zyada gira?",
+        "hero": "4 JUN 2024",
+        "speech": "चार जून को सेंसेक्स ज़्यादा गिरा, या निफ़्टी? ध्यान से देखना।",
+        "caption": "4 June ko Sensex zyada gira ya Nifty? Dhyan se dekhna.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 4 JUN 2024 in sync with the spoken line."
+      },
+      {
+        "title": "Points ka jaal",
+        "hero": "Points lost",
+        "speech": "सेंसेक्स करीब चवालीस सौ पॉइंट गिरा। निफ़्टी करीब चौदह सौ।",
+        "caption": "Sensex kareeb 4,400 points gira. Nifty kareeb 1,400.",
+        "kind": "bars",
+        "points": [
+          {
+            "label": "SENSEX",
+            "value": 4389.73
+          },
+          {
+            "label": "NIFTY",
+            "value": 1379.4
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal Points lost in sync with the spoken line."
+      },
+      {
+        "title": "Seedha jawab?",
+        "hero": "WAIT",
+        "speech": "तो सेंसेक्स ज़्यादा गिरा? रुकिए। दोनों का शुरुआती लेवल अलग था।",
+        "caption": "Toh Sensex zyada gira? Rukiye. Dono ka base alag tha.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal WAIT in sync with the spoken line."
+      },
+      {
+        "title": "Pichhla close",
+        "hero": "Index level",
+        "speech": "गिरावट को पिछले क्लोज़ से डिवाइड करो। अब तस्वीर बदलती है।",
+        "caption": "Girawat ko pichhle close se divide karo. Tasveer badalti hai.",
+        "kind": "split",
+        "points": [
+          {
+            "label": "SENSEX",
+            "value": 76468.78
+          },
+          {
+            "label": "NIFTY",
+            "value": 23263.9
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal Index level in sync with the spoken line."
+      },
+      {
+        "title": "Percentage change",
+        "hero": "Change (%)",
+        "speech": "परसेंट में देखें, तो निफ़्टी थोड़ा ज़्यादा गिरा।",
+        "caption": "Percent mein dekhein toh Nifty thoda zyada gira.",
+        "kind": "tiles",
+        "points": [
+          {
+            "label": "SENSEX",
+            "value": -5.74
+          },
+          {
+            "label": "NIFTY",
+            "value": -5.93
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal Change (%) in sync with the spoken line."
+      },
+      {
+        "title": "Same scale, please",
+        "hero": "%",
+        "speech": "यही है पॉइंट्स का जाल। अगली बार पहले परसेंट चेक करना।",
+        "caption": "Yahi hai points ka jaal. Agli baar pehle percent check karna.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal % in sync with the spoken line."
+      }
+    ]
+  },
+  "output": {
+    "file": "ccd170962f946691e30830.mp4",
+    "cover": "898ed1007661d933ed26ad.png",
+    "subs": "ccd170962f946691e30830.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 5.233333333333333
+      },
+      {
+        "start": 5.233333333333333,
+        "end": 10.466666666666667
+      },
+      {
+        "start": 10.466666666666667,
+        "end": 15.966666666666667
+      },
+      {
+        "start": 15.966666666666667,
+        "end": 21.066666666666666
+      },
+      {
+        "start": 21.066666666666666,
+        "end": 24.9
+      },
+      {
+        "start": 24.9,
+        "end": 30
+      }
+    ],
+    "width": 1080,
+    "report": "mean_volume: -19.8 dB\r",
+    "bytes": 5484983
+  },
+  "issues": [
+    "Verify every claim against its source",
+    "Resolve licensing, disclosures and regulatory status",
+    "Check audio, captions, visuals and product accuracy",
+    "Editorial score below 90"
+  ],
+  "review": "Draft. Human approval pending."
+}

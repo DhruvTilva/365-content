@@ -1,0 +1,162 @@
+{
+  "duration": 30,
+  "provider": "Codex",
+  "style": "Midnight",
+  "voice": "F5",
+  "pace": "Conversational",
+  "color": "#2563EB",
+  "music": false,
+  "draft": false,
+  "dictionary": {},
+  "id": "brand-2",
+  "series": 2,
+  "label": "Terminal365 Hacks",
+  "topic": "Market breadth · Terminal365",
+  "date": "2026-12-16",
+  "image": "c70ea98c-c740-4754-a684-3b54f147ec73.png",
+  "research": "Terminal365 homepage, Inside the terminal → Dashboard. Index levels, Nifty 500 breadth, sector moves and a ranked news feed are shown together. Captured with permission from localhost:3000. Screenshot is illustrative, not current prices.",
+  "sources": "https://terminal365.in/",
+  "plan": {
+    "hooks": [
+      "Index green hai. Sab green?",
+      "Kitne shares saath chale?",
+      "Index ke neeche kya hai?"
+    ],
+    "angle": "Find market breadth alongside the index on our dashboard.",
+    "caption": "Our Terminal365 dashboard tour. Index ke saath market breadth bhi dekho. Save this for later. Demo screen, not live prices. #Terminal365 #MarketBreadth",
+    "claims": [
+      {
+        "text": "The Terminal365 dashboard displays market breadth alongside market overview.",
+        "type": "fact",
+        "url": "https://terminal365.in/",
+        "event": "2026-12-16",
+        "published": "Local preview, 16 December 2026",
+        "evidence": "Terminal365 homepage, Inside the terminal → Dashboard. Index levels, Nifty 500 breadth, sector moves and a ranked news feed are shown together. Captured with permission from localhost:3000. Screenshot is illustrative, not current prices.",
+        "limits": "Check deployed UI and data display rights before release."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Index green hai…",
+        "hero": "Sab green?",
+        "caption": "Nifty green hai. Kya zyada shares bhi upar hain?",
+        "speech": "निफ़्टी हरा दिख रहा है। तो क्या ज़्यादातर शेयर भी ऊपर गए होंगे?",
+        "direction": "Use the approved dashboard capture to explain market breadth. Displayed data is illustrative.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Ek baar ye dekho",
+        "hero": "Demo · Dashboard",
+        "caption": "Terminal365 dashboard kholo. Right par Market overview hai.",
+        "speech": "टर्मिनल थ्री सिक्स्टी फ़ाइव का डैशबोर्ड खोलो। दाईं तरफ़ मार्केट ओवरव्यू है।",
+        "direction": "Use the approved dashboard capture to explain market breadth. Displayed data is illustrative.",
+        "seconds": 5,
+        "kind": "demo",
+        "points": [],
+        "focus": [
+          0.88,
+          0.25
+        ]
+      },
+      {
+        "title": "Thoda neeche dekho",
+        "hero": "Demo · Market breadth",
+        "caption": "Thoda neeche dekho. Yahan hai Market breadth.",
+        "speech": "अब थोड़ा नीचे देखो। यहाँ एक छोटा सा सेक्शन है, मार्केट ब्रेड्थ।",
+        "direction": "Use the approved dashboard capture to explain market breadth. Displayed data is illustrative.",
+        "seconds": 5,
+        "kind": "demo",
+        "points": [],
+        "focus": [
+          0.89,
+          0.64
+        ]
+      },
+      {
+        "title": "Kitne upar, kitne neeche?",
+        "hero": "Demo · Advances",
+        "caption": "Yahan dikhta hai kitne shares upar gaye aur kitne neeche.",
+        "speech": "यहाँ दिखता है कितने शेयर ऊपर गए, और कितने नीचे आए।",
+        "direction": "Use the approved dashboard capture to explain market breadth. Displayed data is illustrative.",
+        "seconds": 5,
+        "kind": "demo",
+        "points": [],
+        "focus": [
+          0.89,
+          0.8
+        ]
+      },
+      {
+        "title": "Dono kya batate hain?",
+        "hero": "Index vs breadth",
+        "caption": "Index ki chaal alag hai. Kitne shares saath chale?",
+        "speech": "इंडेक्स की चाल एक बात है। कितने शेयर उस चाल में शामिल थे, ये दूसरा सवाल है।",
+        "direction": "Use the approved dashboard capture to explain market breadth. Displayed data is illustrative.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Agli baar",
+        "hero": "Breadth",
+        "caption": "Agli baar index ke saath market breadth bhi dekhna.",
+        "speech": "तो अगली बार इंडेक्स का रंग देखो, तो साथ में मार्केट ब्रेड्थ भी देख लेना।",
+        "direction": "Use the approved dashboard capture to explain market breadth. Displayed data is illustrative.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "output": {
+    "file": "b56ede20e5688ad710a180.mp4",
+    "cover": "76373917c4976a027f6af2.png",
+    "subs": "b56ede20e5688ad710a180.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 4.233333333333333
+      },
+      {
+        "start": 4.233333333333333,
+        "end": 9.3
+      },
+      {
+        "start": 9.3,
+        "end": 13.4
+      },
+      {
+        "start": 13.4,
+        "end": 16.4
+      },
+      {
+        "start": 16.4,
+        "end": 21.266666666666666
+      },
+      {
+        "start": 21.266666666666666,
+        "end": 26
+      }
+    ],
+    "outroStart": 26,
+    "duration": 28.7,
+    "rate": 1,
+    "width": 1080,
+    "report": "mean_volume: -18.9 dB\r",
+    "bytes": 7479488
+  }
+}

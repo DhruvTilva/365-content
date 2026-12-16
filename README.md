@@ -1,0 +1,39 @@
+# Terminal365 AI Media Studio
+
+## Conversational narration
+Choose Inaya for an expressive Hinglish read, M4 for a warm male read or F5 for a measured female read. Classic voices remain available. In the Scenes tab, change Narrator and Speaking pace, then click Hear this line. Another take changes just the selected delivery. Save with Render edits. Narrator and pace apply to the whole project. Existing projects keep their original selection. Review pronunciations, especially names, Hindi conjuncts, amounts, percentages and English phrases. Change the spoken text or pronunciation dictionary as needed. Captions are independent.
+
+The requested duration is a target. Small differences are absorbed into pauses. Larger differences follow the spoken audio, keeping voices at the selected pace. Add or remove words to hit an exact length. Your uploaded narration overrides synthesis and is never sped up. New projects start with the background music off. The generated voice label must stay visible on AI-narrated videos. See docs/VOICE.md for attribution.
+
+The updated launcher installs additional speech models and CPU PyTorch locally on first use. Reserve several GB for the model, dependencies and caches. Network access is only needed for initial speech setup. If updating from an earlier version, close the old server before launching the new one.
+
+## Daily use
+Double-click START-STUDIO.cmd and open http://127.0.0.1:3650 in Chrome or Edge. Keep the server running during generation. Use Library to preview existing exports. Every initial export is a review draft.
+
+1. Choose a series. Supply market notes or sources for the daily and overlooked series. For Hacks upload a PNG or JPG, name the feature and describe the exact steps with an authentic source URL. For a historical story or mystery the topic can be left blank.
+2. Research prompt generates a ready-to-copy request. Paste research into the studio. Codex can search during its creative turn. Confirm original documents yourself.
+3. Choose a workflow. Codex uses the official signed-in CLI. Claude Pro and Manual use Copy creative brief in Create. Paste into your own session, attach the same image if applicable, then paste plain JSON back. This is the common provider contract in skills/SKILL.md and creative.mjs. No Claude API or background Claude calls.
+4. Generate Reel. Resume interrupted tasks from the project. For a malformed response or missing login, reuse the brief and switch to manual import. Timing follows generated speech. With one continuous uploaded voiceover, set scene seconds proportional to the spoken sections and inspect sync. Use the pronunciation dictionary for company and security names.
+5. Select a shot to seek or edit. Render edits saves all scene changes and clears approval. Regenerate with Codex only after saving. Review original evidence, listen through the entire video, check chart units and review all rights. Review changes require Save. Download MP4, cover and SRT. Upload manually only after approval. Enter metrics from Instagram yourself.
+
+## Another Windows PC
+Use a current Windows x64 PC with Node.js 22.23+ (npm included), uv on PATH, curl.exe and Chrome or Edge. Extract the portable source zip into a writable folder. First launch needs internet for npm, a local Python 3.11 environment and speech assets. No GPU required. Internet and your own login are needed for Codex. Use the official Codex Windows executable on PATH or the VS Code Codex extension, then sign in with ChatGPT. If discovery fails set CODEX_BIN to its full executable path before starting. Disable automatic credit reload. Never add API keys.
+The portable zip excludes generated media, cached downloads, the database and logins. To create four sample projects on a fresh install stop the app, run node tools/pilots.mjs from its folder and restart. Existing pilots will not be overwritten by startup.
+
+### Manual setup in PowerShell
+```
+npm.cmd ci
+npm.cmd run setup
+npm.cmd run build
+npm.cmd start
+```
+Run these again after updating sources or recovering missing dependencies. For a workspace-local npm cache set $env:npm_config_cache="$pwd\.npm". START-STUDIO.cmd uses this setting automatically. Use the default port for the launcher. Alternative port for manual starts via PORT environment variable.
+
+## Troubleshooting
+- One job runs at a time. After restart choose Retry / resume. Previous completed clips and audio are reused. An interrupted provider turn starts over.
+- Do not share the data folder, expose the loopback server, or upload confidential material. The AI prompt includes research, a selected screenshot, recent creative history, feedback and metrics. Only use trusted local installations. Personal CLI login settings stay in the vendor's own account store.
+- If a voice or encoder fails, inspect the error and run npm.cmd run setup. Do not approve unclear narration. Record your own voiceover if needed. For clipped text shorten the shot. One caption per shot. Adjust timing or speech if the voice length is outside tolerance.
+- If Codex reports an unavailable allowance, check Settings and wait for the reset or import manually. No automatic purchase or alternate paid route exists. Account status is a preflight check and cannot prevent changes made externally during a turn.
+- For backups close the app and copy data, including the database and project folders. Caches are retained and can grow. The workspace holds temporary benchmark files as well as exports. Use studio download links for the latest revision.
+- Run npm.cmd test and node_modules\\.bin\\tsc.cmd for checks. Run node tests/recovery.mjs for cancellation and restart with an isolated test DB. Run node tests/ui.mjs with the server running and at least four rendered projects in the dashboard.
+- See docs/VALIDATION.md for known limits and docs/DEPENDENCIES.md for inventory.

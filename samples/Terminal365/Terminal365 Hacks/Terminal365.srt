@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:04,203
+Nifty green hai. Kya zyada shares bhi upar hain?
+
+2
+00:00:04,233 --> 00:00:09,270
+Terminal365 dashboard kholo. Right par Market overview hai.
+
+3
+00:00:09,300 --> 00:00:13,370
+Thoda neeche dekho. Yahan hai Market breadth.
+
+4
+00:00:13,400 --> 00:00:16,370
+Yahan dikhta hai kitne shares upar gaye aur kitne neeche.
+
+5
+00:00:16,400 --> 00:00:21,237
+Index ki chaal alag hai. Kitne shares saath chale?
+
+6
+00:00:21,267 --> 00:00:25,970
+Agli baar index ke saath market breadth bhi dekhna.

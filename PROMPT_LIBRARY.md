@@ -1,0 +1,2 @@
+# Prompt design
+Shared skill in skills/SKILL.md. Series-specific research prompts gather dated evidence without scripting. The creative prompt joins research, trusted instructions, recent editorial memory and the JSON contract. Claude Pro users copy into their own interactive session. Codex uses a restricted local CLI. Neither model can authorize release. Use targeted revision instructions to regenerate a single shot.

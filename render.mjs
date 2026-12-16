@@ -1,0 +1,352 @@
+import { closing, outroFrames, chime } from "./brand.mjs";
+import { record, timing } from "./voice.mjs";
+import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { spawn, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import probe from "@ffprobe-installer/ffprobe";
+import { stage } from "./motion.mjs";
+export const python =
+  process.platform === "win32"
+    ? ".venv/Scripts/python.exe"
+    : ".venv/bin/python";
+export const ff = execFileSync(
+  python,
+  ["-c", "import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())"],
+  { encoding: "utf8" },
+).trim();
+const motionVersion =
+  fs.readFileSync("motion.mjs", "utf8") + fs.readFileSync("brand.mjs", "utf8");
+const hash = (x) =>
+  createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 22);
+export const inspect = (file) =>
+  JSON.parse(
+    execFileSync(probe.path, [
+      "-v",
+      "error",
+      "-protocol_whitelist",
+      "file,pipe",
+      "-show_streams",
+      "-show_format",
+      "-of",
+      "json",
+      file,
+    ]),
+  );
+const stamp = (t) =>
+  new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
+export function lengths(seconds, total) {
+  let frames = 0,
+    sum = seconds.reduce((x, y) => x + y, 0),
+    elapsed = 0;
+  if (sum > total * 1.2 || sum < total * 0.62)
+    throw Error(
+      "Narration lasts " +
+        sum.toFixed(1) +
+        "s. Edit script to fit " +
+        total +
+        "s before rendering.",
+    );
+  return seconds.map((s) => {
+    elapsed += s;
+    let end = Math.round((elapsed / sum) * total * 30),
+      n = end - frames;
+    frames = end;
+    return n;
+  });
+}
+export async function render(p, progress, signal) {
+  const dir = "data/" + p.id + "/";
+  fs.mkdirSync(dir, { recursive: true });
+  const run = async (program, args, input) => {
+    signal.throwIfAborted();
+    let child = spawn(program, args, {
+        signal,
+        windowsHide: true,
+        stdio: ["pipe", "ignore", "pipe"],
+      }),
+      err = "";
+    child.stdin.on("error", () => {});
+    child.stderr.on("data", (x) => (err = (err + x).slice(-1400)));
+    const done = once(child, "close").catch(() => [-1]);
+    try {
+      if (typeof input === "function") await input(child.stdin);
+      else if (input) child.stdin.write(input);
+    } catch (e) {
+      child.kill();
+      throw e;
+    }
+    child.stdin.end();
+    let [code] = await done;
+    if (code) throw Error(err || "Media process interrupted");
+    return err;
+  };
+  const enc = (args, input) =>
+    run(ff, ["-y", "-hide_banner", "-loglevel", "error", ...args], input);
+  let scenes = p.plan.scenes,
+    w = p.draft ? 540 : 1080,
+    N = scenes.length;
+  progress("Narration", 0, N);
+  const audio = p.audio ? [] : await record(p, scenes, signal, progress);
+  let secs;
+  if (!p.audio) {
+    secs = audio.map((a) => +inspect(a.file).format.duration);
+  } else {
+    const length = +inspect("data/" + p.audio).format.duration;
+    const sum = scenes.reduce((n, s) => n + s.seconds, 0);
+    secs = scenes.map((s) => (length * s.seconds) / sum);
+  }
+  const { counts, duration: spoken, rate } = timing(p, scenes, secs),
+    files = [],
+    times = [],
+    subs = [];
+  const totalFrames = counts.reduce((x, y) => x + y, 0) + outroFrames,
+    duration = totalFrames / 30;
+  let frame = 0;
+  async function encode(key, count, getFrame, label) {
+    if (!fs.existsSync(dir + key + ".mp4")) {
+      await enc(
+        [
+          "-f",
+          "rawvideo",
+          "-pix_fmt",
+          "rgba",
+          "-s",
+          w + "x" + (w * 16) / 9,
+          "-r",
+          "30",
+          "-i",
+          "pipe:0",
+          "-c:v",
+          "libx264",
+          "-threads",
+          "4",
+          "-crf",
+          p.draft ? "22" : "17",
+          "-preset",
+          p.draft ? "ultrafast" : "veryfast",
+          "-pix_fmt",
+          "yuv420p",
+          dir + key + ".tmp.mp4",
+        ],
+        async (stdin) => {
+          for (let j = 0; j < count; j++) {
+            signal.throwIfAborted();
+            const raw = getFrame(j).data();
+            if (!stdin.write(raw)) {
+              if (stdin.destroyed) throw Error("Video encoder stopped");
+              await new Promise((res, rej) => {
+                const clean = () => {
+                  stdin.off("drain", ok);
+                  stdin.off("close", bad);
+                };
+                function ok() {
+                  clean();
+                  res();
+                }
+                function bad() {
+                  clean();
+                  rej(Error("Encoder closed"));
+                }
+                stdin.once("drain", ok);
+                stdin.once("close", bad);
+              });
+            }
+            if (j % 20 === 0) progress(label, frame + j, totalFrames);
+          }
+        },
+      );
+      fs.renameSync(dir + key + ".tmp.mp4", dir + key + ".mp4");
+    }
+  }
+
+  for (let [i, s] of scenes.entries()) {
+    const start = frame / 30,
+      count = counts[i],
+      end = (frame + count) / 30;
+    times.push({ start, end });
+    subs.push(
+      i +
+        1 +
+        "\n" +
+        stamp(start) +
+        " --> " +
+        stamp(end - 0.03) +
+        "\n" +
+        s.caption +
+        "\n",
+    );
+    const shot = await stage(p, s, i, w);
+    const key = hash([
+      motionVersion,
+      p.series,
+      !!p.audio,
+      { ...s, speech: undefined, take: undefined },
+      i,
+      w,
+      N,
+      count,
+      p.style,
+      p.color,
+      p.image,
+      p.date,
+      p.label,
+    ]);
+    files.push(key + ".mp4");
+    if (!i)
+      fs.writeFileSync(
+        dir + key + ".png",
+        (await stage(p, s, i, 1080))(0.7, "", true).toBuffer("image/png"),
+      );
+    progress("Rendering shot " + (i + 1), frame, totalFrames);
+    await encode(
+      key,
+      count,
+      (j) => shot(j / count),
+      "Rendering shot " + (i + 1),
+    );
+    frame += count;
+  }
+  progress("Terminal365 outro", frame, totalFrames);
+  const panels = [];
+  for (let j = 0; j < 6; j++) {
+    const i = Math.min(N - 1, Math.floor(((j + 0.5) * N) / 6));
+    const preview = await stage(p, scenes[i], i, 432);
+    panels.push(preview(0.74, "", true));
+  }
+  const finish = closing(w, p.style !== "Midnight", panels);
+  const ending = hash([
+    motionVersion,
+    w,
+    p.style,
+    panels.map((a) => createHash("sha256").update(a.data()).digest("hex")),
+  ]);
+  await encode(ending, outroFrames, finish, "Terminal365 outro");
+  files.push(ending + ".mp4");
+  progress("Mixing audio", 0, 1);
+  const out = hash([files, p.audio, p.voice, audio, p.music, secs, rate, 5]);
+  fs.writeFileSync(
+    dir + out + ".txt",
+    files.map((f) => "file " + f).join("\n"),
+  );
+  fs.writeFileSync(dir + out + ".srt", subs.join("\n"));
+  const args = ["-f", "concat", "-safe", "1", "-i", dir + out + ".txt"];
+  let filters = [];
+  if (p.audio) {
+    args.push("-i", "data/" + p.audio);
+    filters.push("[1:a]apad,atrim=duration=" + spoken + "[n]");
+  } else {
+    audio.forEach((a, i) => {
+      args.push("-i", a.file);
+      const d = counts[i] / 30;
+      filters.push(
+        "[" +
+          (i + 1) +
+          ":a]aresample=48000," +
+          (rate === 1 ? "" : "apad=pad_dur=0.08,atempo=" + rate + ",") +
+          "apad,atrim=duration=" +
+          d +
+          ",asetpts=PTS-STARTPTS[a" +
+          i +
+          "]",
+      );
+    });
+    filters.push(
+      scenes.map((_, i) => "[a" + i + "]").join("") +
+        "concat=n=" +
+        N +
+        ":v=0:a=1[n]",
+    );
+  }
+  filters.push("[n]loudnorm=I=-16:TP=-2:LRA=9,aresample=48000[voice]");
+  if (p.music)
+    filters.push(
+      "aevalsrc='(0.027*sin(1382*t)*exp(-4*mod(t,1.5))+0.019*sin(2073*t)*exp(-5*mod(t+0.75,1.5))+0.012*sin(2463*t)*exp(-4*mod(t+1.125,3)))*(1-cos(16.755*t))+0.03*exp(-12*mod(t,1.5))*sin(345.575*t)':s=48000:d=" +
+        spoken +
+        ",afade=t=out:st=" +
+        (spoken - 2) +
+        ":d=2,volume=0.35[bed]",
+      "[voice][bed]amix=inputs=2:normalize=0[mix]",
+    );
+  const tone = dir + ending + ".wav";
+  chime(tone);
+  args.push("-i", tone);
+  const voiceBus = p.music ? "[mix]" : "[voice]";
+  filters.push(
+    voiceBus +
+      "aresample=48000,apad,atrim=end_sample=" +
+      frame * 1600 +
+      ",asetpts=PTS-STARTPTS[story]",
+    "[" + (p.audio ? 2 : N + 1) + ":a]aresample=48000[signoff]",
+    "[story][signoff]concat=n=2:v=0:a=1[finished]",
+  );
+  await enc([
+    ...args,
+    "-filter_complex",
+    filters.join(";"),
+    "-map",
+    "0:v",
+    "-map",
+    "[finished]",
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-ar",
+    "48000",
+    "-ac",
+    "2",
+    "-b:a",
+    "128k",
+    "-t",
+    String(duration),
+    "-movflags",
+    "+faststart",
+    dir + out + ".tmp.mp4",
+  ]);
+  progress("Inspecting export", 0, 1);
+  const file = dir + out + ".tmp.mp4",
+    meta = inspect(file),
+    [v, a] = meta.streams;
+  if (
+    v.width !== w ||
+    v.height !== (w * 16) / 9 ||
+    v.codec_name !== "h264" ||
+    v.r_frame_rate !== "30/1" ||
+    a?.codec_name !== "aac" ||
+    a.sample_rate !== "48000" ||
+    Math.abs(+meta.format.duration - duration) > 0.15
+  )
+    throw Error("Export format or duration mismatch");
+  let report = await run(ff, [
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    file,
+    "-vf",
+    "scale=270:480,blackdetect=d=0.4,freezedetect=n=-55dB:d=1.3",
+    "-af",
+    "volumedetect",
+    "-f",
+    "null",
+    "-",
+  ]);
+  if (
+    /black_start:|freeze_start:/.test(report) ||
+    !(parseFloat(report.match(/mean_volume: ([^ ]+)/)?.[1]) > -38)
+  )
+    throw Error("Inspect frozen frames, black frames or low audio");
+  fs.renameSync(file, dir + out + ".mp4");
+  return {
+    file: out + ".mp4",
+    cover: files[0].replace(".mp4", ".png"),
+    subs: out + ".srt",
+    times,
+    outroStart: frame / 30,
+    duration,
+    rate,
+    width: w,
+    report: report.match(/mean_volume: [^\n]+/)?.[0],
+    bytes: +meta.format.size,
+  };
+}

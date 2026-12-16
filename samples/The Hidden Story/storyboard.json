@@ -1,0 +1,158 @@
+{
+  "plan": {
+    "hooks": [
+      "Ek screen ne kya badla?",
+      "Exchange ka naya daur",
+      "Screen par trading"
+    ],
+    "angle": "Trading moved to a screen",
+    "caption": "Trading moved to a screen · Historical example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "NSE FY 2024–25 annual report p.13. 1994–95 screen based NEAT system, equity and wholesale debt.",
+        "url": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/NSE_Integrated_Annual_Report_for_FY_2024-25.pdf#page=13",
+        "event": "FY 1994–95",
+        "published": "FY 2024–25",
+        "evidence": "NSE FY 2024–25 annual report p.13. 1994–95 screen based NEAT system, equity and wholesale debt.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing.",
+        "type": "fact"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Ek screen ne kya badla?",
+        "hero": "1994–95",
+        "speech": "सोचो, एक पूरी मार्केट को कंप्यूटर स्क्रीन पर कैसे लाए होंगे?",
+        "caption": "Socho, ek poori market ko screen par kaise laaye honge?",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 1994–95 in sync with the spoken line."
+      },
+      {
+        "title": "Exchange ka naya daur",
+        "hero": "NSE",
+        "speech": "कहानी है, एन एस ई के शुरुआती दिनों की।",
+        "caption": "Kahani hai NSE ke shuruaati dinon ki.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal NSE in sync with the spoken line."
+      },
+      {
+        "title": "Screen par trading",
+        "hero": "NEAT",
+        "speech": "चौरानवे, पचानवे के वित्तीय साल में इलेक्ट्रॉनिक ट्रेडिंग शुरू हुई।",
+        "caption": "1994–95 ke financial year mein electronic trading shuru hui.",
+        "kind": "timeline",
+        "points": [
+          {
+            "label": "Electronic trading",
+            "value": 1994
+          },
+          {
+            "label": "Financial year ends",
+            "value": 1995
+          }
+        ],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal NEAT in sync with the spoken line."
+      },
+      {
+        "title": "Naam mein kya hai?",
+        "hero": "NEAT",
+        "speech": "इस सिस्टम का नाम था नीट। नाम छोटा, काम बड़ा।",
+        "caption": "Is system ka naam tha NEAT. Naam chhota, kaam bada.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal NEAT in sync with the spoken line."
+      },
+      {
+        "title": "Shares se aage",
+        "hero": "2 MARKETS",
+        "speech": "दिलचस्प बात ये है कि कहानी सिर्फ़ शेयरों की नहीं थी।",
+        "caption": "Dilchasp baat? Kahani sirf shares ki nahi thi.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal 2 MARKETS in sync with the spoken line."
+      },
+      {
+        "title": "Do alag bazaar",
+        "hero": "EQUITY + DEBT",
+        "speech": "इक्विटी और होलसेल डेट, दोनों में स्क्रीन पर ट्रेडिंग। ये था असली बदलाव।",
+        "caption": "Equity aur wholesale debt, dono mein screen par trading.",
+        "kind": "dial",
+        "points": [],
+        "seconds": 5,
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "direction": "Reveal EQUITY + DEBT in sync with the spoken line."
+      }
+    ]
+  },
+  "output": {
+    "file": "5fc7ea55ffa7193368d3a9.mp4",
+    "cover": "7741e839bf6658a5c30004.png",
+    "subs": "5fc7ea55ffa7193368d3a9.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 5.666666666666667
+      },
+      {
+        "start": 5.666666666666667,
+        "end": 9.166666666666666
+      },
+      {
+        "start": 9.166666666666666,
+        "end": 14.966666666666667
+      },
+      {
+        "start": 14.966666666666667,
+        "end": 19.166666666666668
+      },
+      {
+        "start": 19.166666666666668,
+        "end": 23.7
+      },
+      {
+        "start": 23.7,
+        "end": 30
+      }
+    ],
+    "width": 1080,
+    "report": "mean_volume: -19.8 dB\r",
+    "bytes": 7065199
+  },
+  "issues": [
+    "Verify every claim against its source",
+    "Resolve licensing, disclosures and regulatory status",
+    "Check audio, captions, visuals and product accuracy",
+    "Editorial score below 90"
+  ],
+  "review": "Draft. Human approval pending."
+}

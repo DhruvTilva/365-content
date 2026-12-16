@@ -1,0 +1,170 @@
+{
+  "duration": 30,
+  "provider": "Codex",
+  "style": "Midnight",
+  "voice": "M4",
+  "pace": "Conversational",
+  "color": "#2563EB",
+  "music": false,
+  "draft": false,
+  "dictionary": {},
+  "series": 0,
+  "date": "2024-06-04",
+  "topic": "Election day sell-off · Terminal365",
+  "research": "June 4 close. Nifty 21884.50, down 1379.40. Sensex 72079.05, down 4389.73. Election results and partial recovery.",
+  "sources": "https://indianexpress.com/article/business/market/sensex-nifty-plunge-6-after-election-trends-suggest-weaker-mandate-for-bjp-led-nda-9371625/lite/",
+  "plan": {
+    "hooks": [
+      "Result day ka jhatka",
+      "Kitni girawat?",
+      "Dono index laal"
+    ],
+    "angle": "Election day sell-off",
+    "caption": "Election day sell-off · Historical example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "June 4 close. Nifty 21884.50, down 1379.40. Sensex 72079.05, down 4389.73. Election results and partial recovery.",
+        "type": "fact",
+        "url": "https://indianexpress.com/article/business/market/sensex-nifty-plunge-6-after-election-trends-suggest-weaker-mandate-for-bjp-led-nda-9371625/lite/",
+        "event": "2024-06-04",
+        "published": "2024-06-04",
+        "evidence": "June 4 close. Nifty 21884.50, down 1379.40. Sensex 72079.05, down 4389.73. Election results and partial recovery.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Result day ka jhatka",
+        "hero": "04 JUN",
+        "caption": "4 June 2024. Chunav ke nateeje aaye, market hil gaya.",
+        "speech": "चार जून, दो हज़ार चौबीस याद है? चुनाव के नतीजे आ रहे थे, और इधर मार्केट हिल रहा था।",
+        "direction": "Reveal 04 JUN in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Kitni girawat?",
+        "hero": "-5.93%",
+        "caption": "Nifty ek hi din mein kareeb 6% gir gaya.",
+        "speech": "उस दिन अकेला निफ़्टी ही करीब छह परसेंट गिर गया था।",
+        "direction": "Reveal -5.93% in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Dono index laal",
+        "hero": "Change (%)",
+        "caption": "Sensex bhi lagbhag utna hi gira. Dono laal band hue.",
+        "speech": "सेंसेक्स का भी लगभग यही हाल था। दोनों लाल निशान में बंद हुए।",
+        "direction": "Reveal Change (%) in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "bars",
+        "points": [
+          {
+            "label": "NIFTY",
+            "value": -5.93
+          },
+          {
+            "label": "SENSEX",
+            "value": -5.74
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Nifty ka close",
+        "hero": "21,884.50",
+        "caption": "Close par Nifty 21,900 ke bhi neeche tha.",
+        "speech": "मार्केट बंद होते होते निफ़्टी इक्कीस हज़ार नौ सौ के भी नीचे था।",
+        "direction": "Reveal 21,884.50 in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Kyun gira bazaar?",
+        "hero": "MANDATE",
+        "caption": "Ek wajah thi, ummeed se kamzor bahumat ke sanket.",
+        "speech": "उस वक़्त ये संकेत मिल रहे थे कि बहुमत उम्मीद से कमज़ोर रह सकता है।",
+        "direction": "Reveal MANDATE in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Close hi poori story?",
+        "hero": "RECOVERY",
+        "caption": "Dopahar mein recovery bhi hui. Close poori kahani nahi batata.",
+        "speech": "लेकिन दोपहर में थोड़ी रिकवरी भी हुई थी। सिर्फ़ क्लोज़ देखो, तो ये बात छूट जाती है।",
+        "direction": "Reveal RECOVERY in sync with the spoken line.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "id": "brand-0",
+  "label": "Market in 60 Seconds",
+  "output": {
+    "file": "8ef1dc166b5461d6ddfde5.mp4",
+    "cover": "39c363ecfc8f996156d3c0.png",
+    "subs": "8ef1dc166b5461d6ddfde5.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 6.066666666666666
+      },
+      {
+        "start": 6.066666666666666,
+        "end": 9.066666666666666
+      },
+      {
+        "start": 9.066666666666666,
+        "end": 13.133333333333333
+      },
+      {
+        "start": 13.133333333333333,
+        "end": 17
+      },
+      {
+        "start": 17,
+        "end": 21.233333333333334
+      },
+      {
+        "start": 21.233333333333334,
+        "end": 26.7
+      }
+    ],
+    "outroStart": 26.7,
+    "duration": 29.4,
+    "rate": 0.925,
+    "width": 1080,
+    "report": "mean_volume: -19.1 dB\r",
+    "bytes": 6777713
+  }
+}

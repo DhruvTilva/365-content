@@ -1,0 +1,231 @@
+{
+  "plan": {
+    "hooks": [
+      "Share ka price aadha ho gaya, phir bhi ek rupaya nahi dooba?",
+      "Ek kaju katli ke do tukde kiye. Mithai badh gayi kya?",
+      "₹50 ka share, ₹100 wale se sasta kyun nahi hua?"
+    ],
+    "angle": "Price aadha hone ka surprising payoff ek hi kaju katli ke do tukdon se samjhao. Phir hypothetical 2-for-1 split ka hisaab dikhao. Split adjustment aur actual market movement ko alag rakho.",
+    "caption": "Price aadha, paisa wahi! Kaju katli se samjho stock split ka maths. Example hypothetical hai. Split ke baad market price badal sakta hai. Aise market concepts ke liye Terminal365 follow karo. Sources - Investor.gov Stock Split, FINRA Corporate Actions. #StockSplit #ShareMarket #Terminal365 #FinanceHindi",
+    "claims": [
+      {
+        "text": "A proportional stock split increases the number of shares while preserving each shareholder's percentage ownership.",
+        "type": "fact",
+        "url": "https://syndication.finra.org/content/corporate-actions-public-companies-what-you-should-know",
+        "event": "FINRA explanation of corporate actions and stock splits",
+        "published": "2017-12-27",
+        "evidence": "FINRA illustrates a 3-for-1 split in which 100 shares become 300 while proportionate equity remains unchanged.",
+        "limits": "Primary regulatory education source. Applies to proportional splits in isolation. Percentage ownership and subsequent market value are separate concepts."
+      },
+      {
+        "text": "In a 2-for-1 split, the theoretical adjusted price is half the original price and the share count doubles.",
+        "type": "fact",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+        "event": "SEC Investor.gov stock split glossary definition",
+        "published": "Undated",
+        "evidence": "The SEC example converts 100 shares at $100 each into 200 shares at $50 each. Both positions equal $10,000.",
+        "limits": "Direct regulatory definition and numerical example. The page displays no publication date. The adjusted price does not guarantee an actual execution price."
+      },
+      {
+        "text": "In the hypothetical INR example, 10 shares at ₹100 become 20 shares at an adjusted ₹50. Both holdings equal ₹1,000.",
+        "type": "hypothetical",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+        "event": "Illustrative INR adaptation of the SEC 2-for-1 split example",
+        "published": "Undated",
+        "evidence": "Assumed initial quantity 10 and price ₹100. Adjusted quantity = 10 x 2 = 20. Adjusted price = ₹100 / 2 = ₹50. Before = 10 x ₹100 = ₹1,000. After = 20 x ₹50 = ₹1,000. Mechanical change = ₹0.",
+        "limits": "Original arithmetic example using the SEC mechanism. No historical Indian security or observed market quote is represented. Assumes no simultaneous market movement."
+      },
+      {
+        "text": "Cutting one kaju katli into two equal pieces illustrates why a higher unit count can leave the total unchanged.",
+        "type": "interpretation",
+        "url": "https://syndication.finra.org/content/corporate-actions-public-companies-what-you-should-know",
+        "event": "Editorial analogy for proportional ownership after a stock split",
+        "published": "2017-12-27",
+        "evidence": "The analogy uses one whole sweet and two equal halves to illustrate FINRA's explanation of unchanged proportionate equity.",
+        "limits": "Original analogy. FINRA supports the financial mechanism. The sweet is an illustrative device with no market data."
+      },
+      {
+        "text": "The market price can move independently of the mechanical split adjustment.",
+        "type": "fact",
+        "url": "https://syndication.finra.org/content/defining-value-investment",
+        "event": "FINRA explanation of market value and price formation",
+        "published": "2025-11-11",
+        "evidence": "FINRA defines market value using the price buyers and sellers agree upon at a given moment. Market capitalization equals current share price multiplied by outstanding shares.",
+        "limits": "Actual trading can produce a different price from the theoretical adjustment. No direction, magnitude or cause of any subsequent price movement is assumed."
+      },
+      {
+        "text": "For this example, the split ratio explains the exact halving of the reference price. Independent trading is an alternative explanation for any deviation from ₹50.",
+        "type": "interpretation",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+        "event": "Interpretation of the hypothetical 2-for-1 split adjustment",
+        "published": "Undated",
+        "evidence": "The 2-for-1 adjustment mechanically converts ₹100 into ₹50. The split alone contributes ₹0 to the change in the hypothetical holding value.",
+        "limits": "The split mechanism is the primary explanation by construction. Independent price formation is a separate possibility. No real trading event or causal attribution is claimed."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Price aadha, loss zero?",
+        "hero": "₹100 > ₹50",
+        "caption": "Price aadha, phir bhi ek rupaya nahi dooba?",
+        "speech": "शेयर का प्राइस आधा हो गया, फिर भी एक रुपया नहीं डूबा?",
+        "direction": "Open immediately on ₹100. Reveal ₹50 with a sharp horizontal wipe on 'aadha'. Hold the question for half a beat. Display 'Hypothetical' throughout. Use mint #65edc4 and a soft percussion hit. Avoid red loss cues.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "Pehle ₹",
+            "value": 100
+          },
+          {
+            "label": "Adjusted ₹",
+            "value": 50
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Kaju katli ka logic",
+        "hero": "1 se 2",
+        "caption": "Ek kaju katli, do tukde. Mithai kitni badhi?",
+        "speech": "एक काजू कतली के दो टुकड़े करो। मिठाई कितनी बढ़ी?",
+        "direction": "Match-cut into a diamond-shaped kaju katli illustration. Slice it into equal halves and move them slightly apart while preserving total area. Show 'Analogy' in small type. Pause after 'badhi' and let the music breathe.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "Pehle tukde",
+            "value": 1
+          },
+          {
+            "label": "Baad mein tukde",
+            "value": 2
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Stock split ka rule",
+        "hero": "2-for-1",
+        "caption": "Mithai wahi. 2-for-1 split mein bhi yahi logic.",
+        "speech": "बिल्कुल नहीं। टू फ़ॉर वन स्टॉक स्प्लिट में भी यही होता है।",
+        "direction": "Bring the two halves together inside a fixed circular outline. Resolve the outline into a hero dial reading '2-for-1'. Emphasize 'bilkul nahi'. Keep the dial circumference fixed to reinforce unchanged ownership.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Shares hue double",
+        "hero": "10 se 20",
+        "caption": "Maan lo, 10 shares ab 20 ho gaye.",
+        "speech": "मान लो, तुम्हारे दस शेयर थे। स्प्लिट के बाद हो गए बीस।",
+        "direction": "Show ten identical share markers. Divide each into two smaller markers within the same footprint. Snap the counter to 20 on 'bees'. Introduce a persistent 'Hypothetical' label for the remaining example.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "Pehle shares",
+            "value": 10
+          },
+          {
+            "label": "Baad mein shares",
+            "value": 20
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Ab hisaab dekho",
+        "hero": "₹1,000",
+        "caption": "10 x ₹100 = 20 x ₹50 = ₹1,000",
+        "speech": "दस गुना सौ, या बीस गुना पचास। दोनों तरफ़ एक हज़ार रुपये।",
+        "direction": "Reveal the left multiplication first, then the right in sync with speech. Align both ₹1,000 totals at equal height. Pulse both in mint on 'ek hazaar'. Use a subtle resolving chord for the payoff.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "10 x ₹100",
+            "value": 1000
+          },
+          {
+            "label": "20 x ₹50",
+            "value": 1000
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Hissa wahi raha",
+        "hero": "₹0 change",
+        "caption": "Split se ₹0 change. Market price alag se badal sakta hai.",
+        "speech": "स्प्लिट से हिस्सा वही रहा। हाँ, बाज़ार में भाव अलग से बदल सकता है।",
+        "direction": "Collapse the equal totals into a centered ₹0 change dial. Label it 'Sirf split ka asar'. Emphasize 'hissa wahi'. On 'haan', reveal the market-price caveat beneath the hero. Finish with the kaju katli outline and Terminal365 wordmark. Fade music cleanly.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "output": {
+    "file": "5b473a929a58c574727966.mp4",
+    "cover": "f2e552521170973b6dd2d7.png",
+    "subs": "5b473a929a58c574727966.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 4.9
+      },
+      {
+        "start": 4.9,
+        "end": 9.533333333333333
+      },
+      {
+        "start": 9.533333333333333,
+        "end": 14
+      },
+      {
+        "start": 14,
+        "end": 18.733333333333334
+      },
+      {
+        "start": 18.733333333333334,
+        "end": 24.233333333333334
+      },
+      {
+        "start": 24.233333333333334,
+        "end": 30
+      }
+    ],
+    "width": 1080,
+    "report": "mean_volume: -19.5 dB\r",
+    "bytes": 5725723
+  },
+  "issues": [
+    "Resolve incorrect financial arithmetic",
+    "Verify every claim against its source",
+    "Resolve licensing, disclosures and regulatory status",
+    "Check audio, captions, visuals and product accuracy",
+    "Editorial score below 90"
+  ],
+  "review": "Draft. Human approval pending."
+}

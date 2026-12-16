@@ -1,0 +1,14 @@
+# Implementation status
+- [x] Inspect hardware, test ChatGPT Plus account, usage checks and live generation
+- [x] Audition four Hindi profiles, correct Nifty phonetics, CPU benchmark
+- [x] Shared skill, structured storyboards, manual Claude exchange and five research prompts
+- [x] Dashboard, editor, library, settings, media uploads, persistent jobs and history
+- [x] Motion graphics, narration, original sound bed, synchronized scene captions, downloadable media
+- [x] Human review, claim ledger, arithmetic checks, technical validation and manually entered metrics
+- [x] Real pilots for Market in 60 Seconds, Hidden Story, Market Mysteries and What Nobody Noticed
+- [x] Additional live Codex generation, testing and portable setup
+- [ ] Terminal365 Hacks pilot pending authentic feature material
+- [ ] Verify business disclosures, source rights, creative scores and approve individual pilots
+- [ ] Optional Meta publishing and automatic insights pending account integration
+- [ ] Live Claude Pro session and independent PC validation
+- [ ] Further production work on automated source reconciliation, word-level captions and creative variety

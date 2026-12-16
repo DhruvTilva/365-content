@@ -1,0 +1,4 @@
+# Release checklist
+Score facts /25, story /20, visuals /20, voice /15, originality /10, clarity /5 and brand /5. Require 90 plus evidence, technical checks and human approval. Listen to every line. Inspect frames, transitions, subtitle sync, safe zones, amounts, sources and all screenshots. Incorrect or misleading content, rights issues and sync defects override scores.
+Verify market dates in Asia/Kolkata and actual holidays. Recalculate each change using the correct baseline. Never infer permission from citation. Check SEBI circular effective July 2026 https://www.sebi.gov.in/sebi_data/attachdocs/may-2026/1778242522289.pdf especially sections 6.1 and 6.2. Review applicability of social disclosures, affiliations, data licensing and recent named security prices before release. When uncertain keep draft.
+Target 1080x1920 at 30fps H.264 yuv420p with AAC 48kHz. Confirm current Meta specifications before posting.
