@@ -1,3 +1,5 @@
+import { portraitNames, suggestedCast } from "./cast.mjs";
+export { casts } from "./cast.mjs";
 export const series = [
   "Market Wrap",
   "The Hidden Story",
@@ -5,43 +7,51 @@ export const series = [
   "Market Mysteries",
   "What Nobody Noticed",
 ];
+export const readings = [
+  "Auto",
+  "Explain",
+  "Question",
+  "Numbers",
+  "Reveal",
+  "Aside",
+];
 export const genders = ["Female", "Male"];
 // The speed here is native synthesis speed. Leave time for syllables and breaths.
 export const delivery = [
   {
     Female: ["F2", 1.0],
-    Male: ["M1", 1.04],
+    Male: ["M1", 0.98],
     pause: 0.13,
-    tone: "Lead with the news. Pause between stories and explain the impact in plain language.",
-    sample: "बाज़ार बंद होने तक क्या बदला? चलो, पहले निफ़्टी को देखते हैं।",
+    tone: "Open like a quick voice note. Slow down on the key figure, then tell me who feels it.",
+    sample: "मान लो, गैस का खर्च दस परसेंट बढ़ गया। अब ये बोझ किस पर आएगा?",
   },
   {
-    Female: ["F3", 1.05],
-    Male: ["M5", 1.02],
+    Female: ["F3", 1.01],
+    Male: ["M5", 1.06],
     pause: 0.22,
     tone: "Warm and reflective. Pause before the turning point.",
-    sample: "ज़रा पीछे चलते हैं। ये बात है उस दौर की, जब ट्रेडिंग स्क्रीन पर आई थी।",
+    sample: "आज तो एक क्लिक में शेयर खरीद लेते हैं। तब एक फ़ोन करना पड़ता था।",
   },
   {
     Female: ["F5", 1.01],
     Male: ["M4", 0.99],
     pause: 0.16,
     tone: "Friendly and patient. Give one step at a time, like guiding a friend.",
-    sample: "अपने डैशबोर्ड पर दाईं तरफ़ देखो। दिख रहा है मार्केट ओवरव्यू?",
+    sample: "ऊपर वाली घंटी दिख रही है? उस पर टैप करो, फिर अपना भाव डालो।",
   },
   {
     Female: ["inaya", 1],
-    Male: ["M3", 0.89],
+    Male: ["M3", 0.96],
     pause: 0.19,
     tone: "Curious and playful. Leave a beat for the listener to guess.",
-    sample: "एक बात बताओ, शेयर का भाव आधा हो गया। तो क्या तुम्हारे पैसे भी आधे हो गए?",
+    sample: "शेयर का भाव आधा हो गया। तो क्या तुम्हारे पैसे भी आधे हो गए?",
   },
   {
     Female: ["F1", 1.04],
     Male: ["M2", 1.01],
     pause: 0.18,
     tone: "Quiet and precise. Let the comparison reveal the surprise.",
-    sample: "एक छोटी सी बात रह गई। दोनों की शुरुआत अलग लेवल से हुई थी।",
+    sample: "बिक्री तो बढ़ गई। फिर भी मुनाफ़ा कम कैसे हो गया?",
   },
 ];
 export const modern = [
@@ -79,6 +89,7 @@ export const defaults = {
   style: "Auto",
   format: "Auto",
   characters: "Auto",
+  castVoices: false,
   voice: "Female",
   pace: "Conversational",
   color: "#2563EB",
@@ -107,16 +118,43 @@ export const guestLine = (p, s) =>
   (s.speaker === "Guest" ||
     ((!s.speaker || s.speaker === "Auto") && /[?？]$/.test(s.speech.trim())));
 
-// The visual cast is independent from the number of voices.
-export const casts = ["Auto", "Off", "Bull & Bear"];
-export function showCast(p, s, i) {
-  if (s.kind !== "dial" || p.characters === "Off" || s.character === "Hide")
-    return false;
-  if (s.character === "Show" || p.characters === "Bull & Bear") return true;
-  return (
-    dialogue(p) &&
-    (i === 0 ||
-      i === p.plan.scenes.length - 1 ||
-      /[?？!]$/.test(s.speech.trim()))
-  );
+// Keep speakers consistent through intervening chart and demo shots.
+export function castPair(p) {
+  if (p.characters === "Bull & Bear") return ["Bull Bhai", "Bear Bhai"];
+  const pair = [...suggestedCast(p)];
+  for (const guest of [false, true]) {
+    const assigned = p.plan?.scenes?.find(
+      (s) => portraitNames.includes(s.character) && guestLine(p, s) === guest,
+    );
+    if (assigned) pair[Number(guest)] = assigned.character;
+  }
+  if (portraitNames.includes(p.characters)) pair[0] = p.characters;
+  if (pair[0] === pair[1])
+    pair[1] = pair[0] === "Aam Investor" ? "The Analyst" : "Aam Investor";
+  return pair;
 }
+export function actorFor(p, s) {
+  if (p.characters === "Off") return null;
+  if (portraitNames.includes(s.character)) return s.character;
+  return castPair(p)[Number(guestLine(p, s))];
+}
+// The visual cast is independent from the number of voices.
+export function castFor(p, s, i) {
+  if (s.kind !== "dial" || p.characters === "Off" || s.character === "Hide")
+    return null;
+  if (portraitNames.includes(s.character)) return s.character;
+  if (p.characters === "Bull & Bear") return p.characters;
+  if (portraitNames.includes(p.characters)) return actorFor(p, s);
+  const end = i === p.plan.scenes.length - 1;
+  const reaction = /[?？!]$/.test(s.speech.trim());
+  if (
+    s.character !== "Show" &&
+    i !== 0 &&
+    !end &&
+    !reaction &&
+    s.reading !== "Reveal"
+  )
+    return null;
+  return actorFor(p, s);
+}
+export const showCast = (p, s, i) => Boolean(castFor(p, s, i));

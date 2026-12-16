@@ -1,3 +1,5 @@
+import { thumbnail } from "./thumbnails.mjs";
+import { sceneCasts } from "./cast.mjs";
 import { storySeconds, StoryTooLong } from "./runtime.mjs";
 import { seedDialogue } from "./tools/seed-dialogue.mjs";
 import Fastify from "fastify";
@@ -19,7 +21,7 @@ import {
   validate,
   blockers,
 } from "./creative.mjs";
-import { series, defaults, weights, genders } from "./series.mjs";
+import { series, defaults, weights, genders, readings } from "./series.mjs";
 import { record, speakingRate } from "./voice.mjs";
 import { render, ff, inspect } from "./render.mjs";
 const app = Fastify({ bodyLimit: 512000 }),
@@ -60,17 +62,21 @@ const log = (p, event) =>
     "data/jobs.log",
     JSON.stringify({ time: new Date(), id: p.id, event }) + "\n",
   );
-for (let p of all())
-  if (["Queued", "Running"].includes(p.status))
-    store({
-      ...p,
-      status: "Paused",
-      error: "Interrupted. Resume from saved work.",
-    });
+const exists = db.prepare("SELECT 1 FROM projects WHERE id=?");
+for (const { id } of db
+  .prepare(
+    "SELECT id FROM projects WHERE json_extract(doc,'$.status') IN ('Queued','Running')",
+  )
+  .all())
+  store({
+    ...read(id),
+    status: "Paused",
+    error: "Interrupted. Resume from saved work.",
+  });
 seedDialogue(db);
 for (let i of [0, 1, 3, 4]) {
   const file = "data/pilot" + i + ".json";
-  if (fs.existsSync(file) && !all().some((p) => p.id === "pilot" + i))
+  if (fs.existsSync(file) && !exists.get("pilot" + i))
     store({
       ...JSON.parse(fs.readFileSync(file)),
       status: "Review",
@@ -96,7 +102,7 @@ for (const id of [
   "studio-3",
 ]) {
   const file = "data/" + id + ".json";
-  if (fs.existsSync(file) && !all().some((p) => p.id === id)) {
+  if (fs.existsSync(file) && !exists.get(id)) {
     const sample = JSON.parse(fs.readFileSync(file));
     store({ ...sample, status: "Review", pilot: true });
   }
@@ -135,7 +141,10 @@ function queue(p, action, index) {
   store(p);
   setImmediate(async () => {
     const progress = (stage, current = 0, total = 0) => {
+      busy.progress = { id: p.id, stage, current, total };
       if (stage !== p.stage) log(p, stage);
+      else if (Date.now() - busy.lastSave < 1000) return;
+      busy.lastSave = Date.now();
       store(Object.assign(p, { status: "Running", stage, current, total }));
     };
     try {
@@ -196,9 +205,12 @@ function queue(p, action, index) {
   return present(p);
 }
 const memory = (p) =>
-  all()
-    .filter((q) => q.plan && q.id !== p.id)
-    .slice(0, 12)
+  db
+    .prepare(
+      "SELECT doc FROM projects WHERE id<>? AND json_extract(doc,'$.plan') IS NOT NULL ORDER BY json_extract(doc,'$.updated') DESC LIMIT 12",
+    )
+    .all(p.id)
+    .map((row) => JSON.parse(row.doc))
     .map((q) => ({
       topic: q.topic,
       hook: q.plan.scenes[0].caption,
@@ -235,12 +247,38 @@ await app.register(multipart, {
   limits: { fileSize: 100 * 1024 * 1024, files: 1 },
 });
 await app.register(serve, { root: path.resolve("dist") });
-app.get("/api/state", async () => ({
-  projects: all().map(present),
-  settings:
-    JSON.parse(
+// Return only searchable card fields to Studio. Keep /state for existing clients.
+const cards = db.prepare(`SELECT id, json_extract(doc,'$.topic') topic,
+ json_extract(doc,'$.label') label, json_extract(doc,'$.status') status,
+ json_extract(doc,'$.date') date, json_extract(doc,'$.pilot') pilot,
+ json_extract(doc,'$.updated') updated, json_extract(doc,'$.metrics.Views') views,
+ json_extract(doc,'$.post') post, json_extract(doc,'$.plan.angle') angle,
+ json_extract(doc,'$.plan.caption') caption, json_extract(doc,'$.output.cover') cover,
+ json_extract(doc,'$.output.duration') duration FROM projects ORDER BY updated DESC`);
+app.get("/api/projects/:id", async (req) => present(read(req.params.id)));
+app.get(
+  "/api/progress",
+  async () => busy?.progress ?? { id: busy?.id, stage: "Queued" },
+);
+app.get("/api/state", async (req) => ({
+  projects: req.query.cards
+    ? cards
+        .all()
+        .map(({ views, angle, caption, cover, duration, ...card }) => ({
+          ...card,
+          post: Boolean(card.post),
+          metrics: { Views: views },
+          plan: { angle, caption },
+          output: cover ? { cover, duration } : null,
+        }))
+    : all().map(present),
+  settings: {
+    ...defaults,
+    castVoices: true,
+    ...JSON.parse(
       db.prepare("SELECT doc FROM configs WHERE id=1").get()?.doc || "null",
-    ) || defaults,
+    ),
+  },
   busy: busy?.id,
 }));
 let changingAccount = false,
@@ -303,8 +341,18 @@ app.post("/api/exchange", async (req) => {
   return { text: prompt(p, memory(p)) };
 });
 app.post("/api/upload", async (req) => {
-  const f = await req.file(),
-    buffer = await f.toBuffer();
+  // Multipart streams into a temporary file removed after the response.
+  const {
+    files: [f],
+  } = await req.saveRequestFiles();
+  if (!f || f.file.truncated) throw Error("Missing or oversized media");
+  const buffer = Buffer.alloc(12);
+  const input = await fs.promises.open(f.filepath, "r");
+  try {
+    await input.read(buffer, 0, 12, 0);
+  } finally {
+    await input.close();
+  }
   const png = buffer.subarray(0, 8).toString("hex") === "89504e470d0a1a0a",
     jpg = buffer.subarray(0, 3).toString("hex") === "ffd8ff";
   const wav =
@@ -333,20 +381,23 @@ app.post("/api/upload", async (req) => {
       "-loglevel",
       "error",
       "-protocol_whitelist",
-      "pipe",
+      "file",
+      "-threads",
+      "1",
       "-max_pixels",
       "22000000",
       "-f",
       png ? "png_pipe" : jpg ? "jpeg_pipe" : wav ? "wav" : "mp3",
       "-i",
-      "pipe:0",
+      f.filepath,
+      "-threads",
+      "1",
       ...args,
       "data/" + id,
     ],
     { windowsHide: true, timeout: 18000 },
   );
-  child.child.stdin.on("error", () => {});
-  child.child.stdin.end(buffer);
+  child.child.stdin.end();
   try {
     await child;
     const { format, streams } = inspect("data/" + id);
@@ -473,6 +524,11 @@ app.post("/api/projects/:id", async (req) => {
   }
   throw Error("Unknown operation");
 });
+app.get("/sample-cover.jpg", async (req, res) =>
+  res
+    .type("image/jpeg")
+    .send(await thumbnail("samples/Dialogue/Stock-split.png")),
+);
 app.get("/media/:id/:file", async (req, res) => {
   const p = read(req.params.id),
     file = req.params.file;
@@ -481,6 +537,10 @@ app.get("/media/:id/:file", async (req, res) => {
     ![p.output.file, p.output.subs, p.output.cover].includes(file)
   )
     return res.code(404).send();
+  if (req.query.thumb && file === p.output.cover)
+    return res
+      .type("image/jpeg")
+      .send(await thumbnail(path.join("data", p.id, file)));
   if (req.query.download)
     res.header(
       "Content-Disposition",
@@ -504,6 +564,8 @@ app.post("/api/voice-preview", async (req) => {
     .parse(req.body);
   const line = z
     .object({
+      character: z.enum(sceneCasts).optional(),
+      reading: z.enum(readings).optional(),
       speaker: z.enum(["Auto", "Host", "Guest"]).optional(),
       speech: z.string().trim().min(1).max(220),
       take: z.int().min(0).max(999).default(0),
@@ -542,7 +604,7 @@ app.post("/api/voice-preview", async (req) => {
       );
       fs.renameSync(dest + ".tmp.wav", dest);
     }
-    return { url: "/preview/" + name };
+    return { url: "/preview/" + name, spoken: a.text };
   } finally {
     previewing = false;
   }

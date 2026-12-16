@@ -19,3 +19,7 @@ Check each line before release, especially names, percentages and code-switching
 The studio caches the text after dictionary substitutions, voice, synthesis speed, seed and engine revision. A take can be reused across projects. The new presets use native timing for Supertonic. Inaya and legacy profiles can apply a tempo adjustment in the mix. Generated WAV files may contain project text. Treat data/voice-cache as private.
 
 Run node tests/voice-ui.mjs against a running local studio with sample projects installed. Run node tools/audition-modern.mjs to refresh the ten example clips after changing delivery profiles.
+
+## Character profiles
+
+The 15 character profiles in `cast.mjs` use nine licensed stock Supertonic speakers. Six profiles mix two stock style tensors at synthesis time. Each profile sets pacing, pause length and writing direction. No voice cloning or model training is required. Character voices are enabled by default for new installations and can be turned off under Production. The local voice preview and final render resolve the same character, including during a chart cutaway.

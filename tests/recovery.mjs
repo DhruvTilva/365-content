@@ -1,3 +1,4 @@
+import { signoffFrames } from "../runtime.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -96,7 +97,10 @@ try {
   assert.equal(after.length, before.length);
   assert.notEqual(p.output.file, oldMovie);
   assert(Math.abs(p.output.duration - p.output.logoStart - 2.7) < 0.001);
-  assert(Math.abs(p.output.logoStart - p.output.outroStart - 4.6) < 0.001);
+  assert(
+    Math.abs(p.output.logoStart - p.output.outroStart - signoffFrames / 30) <
+      0.001,
+  );
   assert.deepEqual(
     after.flatMap((name, i) => (name === before[i] ? [] : [i])),
     [2, total + 1],

@@ -20,6 +20,22 @@ try {
   await page.getByText("Automatic length").waitFor();
   await page.screenshot({ path: "/tmp/studio-create.jpg", fullPage: true });
   assert.equal(await page.getByText("Target duration").count(), 0);
+  await page.getByLabel("Use character voices").check();
+  const picker = page.locator(".cast-picker");
+  await picker.locator("summary").click();
+  assert.equal(await picker.locator("button").count(), 15);
+  await picker.locator("video").evaluate(async (video) => {
+    video.muted = true;
+    await video.play();
+    video.pause();
+    if (video.duration < 15) throw Error("Missing cast demo");
+  });
+  await picker.getByRole("button", { name: "T365 Assistant" }).click();
+  const characters = page.getByLabel("Market characters");
+  assert.equal(await characters.inputValue(), "T365 Assistant");
+  await characters.selectOption("Auto");
+  await picker.locator("summary").click();
+  await picker.locator("video").waitFor({ state: "detached" });
   await click("Research prompt");
   const preview = page.getByLabel("Research prompt preview");
   const series = page.getByLabel("Content series");
@@ -30,6 +46,20 @@ try {
   }
   assert.equal(texts.size, 5);
   await series.selectOption("0");
+  await page.getByText("Try your own line").click();
+  await page.getByText(/Voice · Market Reporter/).waitFor();
+  await page.getByLabel("Test line").fill("NSE पर भाव ₹1,200 था।");
+  await page.getByLabel("Line delivery").selectOption("Numbers");
+  await click("Hear this line");
+  await page
+    .getByText("Spoken as · एन एस ई पर भाव एक हज़ार दो सौ रुपये था।")
+    .waitFor({ timeout: 90000 });
+  await page.waitForFunction(
+    () => document.querySelector('audio[src^="/preview/"]')?.duration > 0,
+  );
+  await page.getByLabel("Line delivery").selectOption("Aside");
+  assert.equal(await page.locator('audio[src^="/preview/"]').count(), 0);
+  await page.getByText("Try your own line").click();
   const instructions = page.getByLabel("Reel instructions");
   await instructions.fill("Show Episode 1. Keep it minimal.");
   await page.getByLabel("Topic").fill("BSE settlement");

@@ -4,6 +4,7 @@ import os
 import re
 import zlib
 import sys
+import subprocess
 import unicodedata
 from pathlib import Path
 
@@ -52,9 +53,26 @@ class Supertonic:
             str(root / "onnx" / (name + ".onnx")), opts, providers=["CPUExecutionProvider"])
             for name in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")}
         self.index = json.loads((root / "onnx/unicode_indexer.json").read_text("utf8"))
-        style = json.loads((root / "voice_styles" / (voice + ".json")).read_text("utf8"))
+        self.select_voice(voice)
+
+    def select_voice(self, voice):
+        # All Supertonic speakers share the same four ONNX models.
+        style = json.loads((Path("voices/s3") / "voice_styles" / (voice + ".json")).read_text("utf8"))
         self.styles = {k: np.asarray(style[k]["data"], np.float32).reshape(style[k]["dims"])
                        for k in ("style_dp", "style_ttl")}
+
+        self.base = self.styles
+
+    def blend(self, mix):
+        self.styles = self.base
+        if not mix:
+            return
+        other, weight = mix
+        if other not in ("M1", "M2", "M3", "M4", "M5", "F1", "F2", "F3", "F5"):
+            raise ValueError("Unknown secondary voice")
+        style = json.loads((Path("voices/s3/voice_styles") / (other + ".json")).read_text("utf8"))
+        self.styles = {key: (1-weight)*value + weight*np.asarray(style[key]["data"],
+                       np.float32).reshape(value.shape) for key, value in self.base.items()}
 
     def infer(self, name, **inputs):
         return self.models[name].run(None, inputs)[0]
@@ -98,32 +116,65 @@ def trim(wave, rate):
     return wave * min(.91 / np.max(abs(wave)), .125 / max(.001, rms))
 
 
+def phrases(text):
+    # Keep quick interjections attached to their neighbour for context.
+    parts = re.split(r"(?<=[।.!?…])\s+", text)
+    result = []
+    for part in parts:
+        if result and (len(part.split()) < 3 or len(result[-1].split()) < 3):
+            result[-1] += " " + part
+        else:
+            result.append(part)
+    return result
+
+
+def perform(engine, text, take, speed, reading, beat):
+    parts = phrases(text)
+    pieces = []
+    for index, part in enumerate(parts):
+        if index:
+            # trim() already preserves up to 140 ms around the boundary.
+            end = parts[index - 1][-1]
+            pause = beat + (.09 if end in "?…" else .04 if reading == "Reveal" else 0)
+            pieces.append(np.zeros(round(engine.rate * max(.02, pause - .11)), np.float32))
+        measured = re.search(r"रुपय|हज़?ार|करोड़|परसेंट|प्रतिशत|लाख|दशमलव", part)
+        intent = "Question" if part.endswith("?") else reading
+        factor = {"Question": 1.015, "Numbers": .95, "Reveal": .965,
+                  "Aside": 1.045, "Explain": 1.0}[intent]
+        if measured:
+            factor = min(factor, .95)
+        if isinstance(engine, Supertonic):
+            engine.speed = speed * factor
+        seed = zlib.crc32(part.encode()) + take
+        wave = trim(engine.generate(part, seed), engine.rate)
+        if isinstance(engine, Inaya) and factor != 1:
+            # Inaya has no synthesis speed control. Preserve pitch and protect the tail.
+            import imageio_ffmpeg
+            raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error",
+                "-f", "f32le", "-ar", str(engine.rate), "-ac", "1", "-i", "pipe:0",
+                "-af", f"apad=pad_dur=0.08,atempo={factor}", "-f", "f32le", "pipe:1"],
+                input=wave.astype("<f4").tobytes(), stdout=subprocess.PIPE, check=True)
+            wave = trim(np.frombuffer(raw.stdout, dtype="<f4"), engine.rate)
+        pieces.append(wave)
+    return np.concatenate(pieces)
+
+
 if __name__ == "__main__":
     data = json.load(sys.stdin.buffer)
     current = engine = None
-    for text, take, output, voice, speed in data["lines"]:
+    for text, take, output, voice, speed, reading, beat, mix in data["lines"]:
         if voice not in ("inaya", "M1", "M2", "M3", "M4", "M5", "F1", "F2", "F3", "F5"):
             raise ValueError("Unknown voice")
         if current != voice:
-            engine = None
-            engine = Inaya() if voice == "inaya" else Supertonic(voice, speed)
+            if isinstance(engine, Supertonic) and voice != "inaya":
+                engine.select_voice(voice)
+            else:
+                engine = None
+                engine = Inaya() if voice == "inaya" else Supertonic(voice, speed)
             current = voice
-        # Preserve connected speech. Separate a question from its own answer
-        # so it gets a rising contour and a brief listening beat.
-        parts = re.split(r"(?<=\?)\s+", text, maxsplit=1)
-        if any(len(part.split()) < 3 for part in parts):
-            parts = [text]
-        pieces = []
-        for index, part in enumerate(parts):
-            if index:
-                pieces.append(np.zeros(round(engine.rate * .17), np.float32))
-            if voice != "inaya":
-                # Ease off on amounts and let short reactions move faster.
-                measured = re.search(r"रुपये|हज़?ार|करोड़|परसेंट|प्रतिशत|लाख", part)
-                engine.speed = speed * (.96 if measured else 1.035 if len(part.split()) < 6 else 1)
-            seed = zlib.crc32(part.encode()) + take
-            pieces.append(trim(engine.generate(part, seed), engine.rate))
-        wave = np.concatenate(pieces)
+        if isinstance(engine, Supertonic):
+            engine.blend(mix)
+        wave = perform(engine, text, take, speed, reading, beat)
         sf.write(output + ".tmp.wav", wave, engine.rate)
         os.replace(output + ".tmp.wav", output)
         print(len(wave) / engine.rate, flush=True)

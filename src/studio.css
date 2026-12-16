@@ -857,3 +857,26 @@ section:not(.title) {
 .create-page .angle + label {
   margin: 17px 0 0;
 }
+
+.cast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr));
+  gap: 8px;
+}
+.cast-grid button {
+  display: block;
+  border: 1px solid var(--stroke);
+  padding: 5px;
+  font-size: 12px;
+  line-height: 1.25;
+  align-content: start;
+}
+.cast-grid button[aria-pressed="true"] {
+  border-color: var(--link);
+  background: #2563eb24;
+}
+.cast-grid span {
+  display: block;
+  margin-bottom: 6px;
+  border-radius: 4px;
+}

@@ -43,10 +43,12 @@ try {
   await preview.waitFor();
   assert.notEqual(await preview.getAttribute("src"), first);
   await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByLabel("Use character voices").uncheck();
   await narrator.selectOption("Male");
   await page.getByLabel("Content series").selectOption({ index: 2 });
   assert.equal(await preview.getAttribute("src"), "/voice/Male-2");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Use character voices").uncheck();
   for (const gender of ["Male", "Female"]) {
     await narrator.selectOption(gender);
     const players = page.locator(".audition audio");

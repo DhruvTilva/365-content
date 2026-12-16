@@ -1,4 +1,4 @@
-export const signoffFrames = 138;
+export const signoffFrames = 102;
 export const outroFrames = 81;
 export const endingFrames = signoffFrames + outroFrames;
 export const maxReelSeconds = 300;

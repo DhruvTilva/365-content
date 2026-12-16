@@ -79,3 +79,39 @@ test("Post copy retains a single disclosure for synthesis only", () => {
     "Details",
   );
 });
+
+test("Hindi readings preserve units, decimal zeros and dictionary boundaries", () => {
+  assert.equal(
+    pronunciation("₹1,60,000 और -७.०८%"),
+    "एक लाख साठ हज़ार रुपये और माइनस सात दशमलव शून्य आठ परसेंट",
+  );
+  assert.equal(
+    pronunciation("₹2.5 करोड़, ₹1।"),
+    "दो दशमलव पाँच करोड़ रुपये, एक रुपया।",
+  );
+  assert.equal(
+    pronunciation("SENSEX NSE MYNSE 2026-12-15", { nse: "BSE" }),
+    "सेंसेक्स BSE MYNSE 2026-12-15",
+  );
+  assert.equal(
+    pronunciation("Nifty Bank, A+B", {
+      "Nifty Bank": "बैंक निफ़्टी",
+      "A+B": "जोड़",
+    }),
+    "बैंक निफ़्टी, जोड़",
+  );
+});
+
+test("Scene delivery changes the cached performance and cut rhythm", () => {
+  const scene = { speech: "अब ये देखो।" };
+  const aside = { ...scene, reading: "Aside" };
+  const reveal = { ...scene, reading: "Reveal" };
+  assert.equal(lineFor(defaults, { speech: "₹20" }).reading, "Numbers");
+  assert.equal(lineFor(defaults, { speech: "कितने?" }).reading, "Question");
+  assert.notEqual(
+    lineFor(defaults, aside).file,
+    lineFor(defaults, reveal).file,
+  );
+  const cuts = timing(defaults, [aside, scene, reveal], [2, 2, 2]);
+  assert(cuts.counts[0] < cuts.counts[1]);
+});

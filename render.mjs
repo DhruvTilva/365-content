@@ -1,3 +1,5 @@
+import { availableParallelism, totalmem, freemem } from "node:os";
+import { emphasisFrame, intentFor } from "./performance.mjs";
 import { captionCues } from "./captions.mjs";
 import {
   bullSignoff,
@@ -13,8 +15,8 @@ import { createHash } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import probe from "@ffprobe-installer/ffprobe";
-import { mouthTrack } from "./presenters.mjs";
-import { showCast } from "./series.mjs";
+import { lipTrack, mouthTrack } from "./presenters.mjs";
+import { showCast, castFor, castPair } from "./series.mjs";
 import { stage } from "./motion.mjs";
 export const python =
   process.platform === "win32"
@@ -26,6 +28,13 @@ export const ff = execFileSync(
   { encoding: "utf8" },
 ).trim();
 const motionVersion =
+  createHash("sha256")
+    .update(fs.readFileSync("assets/cast-rest.png"))
+    .update(fs.readFileSync("assets/market-cast.png"))
+    .digest("hex") +
+  fs.readFileSync("cast.mjs", "utf8") +
+  fs.readFileSync("rest-rigs.mjs", "utf8") +
+  fs.readFileSync("performance.mjs", "utf8") +
   fs.readFileSync("presenters.mjs", "utf8") +
   fs.readFileSync("series.mjs", "utf8") +
   fs.readFileSync("motion.mjs", "utf8") +
@@ -74,8 +83,28 @@ export async function render(p, progress, signal) {
     if (code) throw Error(err || "Media process interrupted");
     return err;
   };
+  // Leave CPU and memory for the UI on smaller machines.
+  const lean =
+    totalmem() <= 8 * 1024 ** 3 || freemem() < 2 * 1024 ** 3 || p.draft;
+  const threads = String(
+    Math.max(1, Math.min(lean ? 2 : 4, availableParallelism() - 1)),
+  );
   const enc = (args, input) =>
-    run(ff, ["-y", "-hide_banner", "-loglevel", "error", ...args], input);
+    run(
+      ff,
+      [
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-filter_threads",
+        threads,
+        "-filter_complex_threads",
+        threads,
+        ...args,
+      ],
+      input,
+    );
   let scenes = p.plan.scenes,
     w = p.draft ? 540 : 1080,
     N = scenes.length;
@@ -96,6 +125,13 @@ export async function render(p, progress, signal) {
   const totalFrames =
       counts.reduce((x, y) => x + y, 0) + signoffFrames + outroFrames,
     duration = totalFrames / 30;
+  const uploaded =
+    p.audio && scenes.some((s, i) => showCast(p, s, i))
+      ? mouthTrack(
+          "data/" + p.audio,
+          counts.reduce((a, b) => a + b, 0),
+        )
+      : null;
   let frame = 0;
   async function encode(key, count, getFrame, label) {
     if (!fs.existsSync(dir + key + ".mp4")) {
@@ -114,7 +150,7 @@ export async function render(p, progress, signal) {
           "-c:v",
           "libx264",
           "-threads",
-          "4",
+          threads,
           "-crf",
           p.draft ? "22" : "17",
           "-preset",
@@ -176,18 +212,21 @@ export async function render(p, progress, signal) {
         ].join("\n"),
       );
     }
-    const shot = await stage(p, s, i, w);
     const mouth =
       showCast(p, s, i) && audio[i]
         ? mouthTrack(audio[i].file, (secs[i] * 30) / rate)
-        : null;
+        : uploaded?.slice(frame, frame + count);
+
+    const peak = mouth && emphasisFrame(mouth, intentFor(s));
+    const lips = mouth && lipTrack(mouth, audio[i]?.text ?? s.speech);
     const key = hash([
       motionVersion,
-      showCast(p, s, i),
+      castFor(p, s, i),
+      castPair(p),
       p.format,
       p.voice,
       mouth,
-      mouth && audio[i].file,
+      mouth && audio[i]?.file,
       p.series,
       cues,
       s,
@@ -200,11 +239,17 @@ export async function render(p, progress, signal) {
       p.image,
     ]);
     files.push(key + ".mp4");
-    if (!i)
+    // Cached shots never need a canvas. Reuse the first full-size stage for its cover.
+    const shot = fs.existsSync(dir + key + ".mp4")
+      ? null
+      : await stage(p, s, i, w);
+    if (!i && !fs.existsSync(dir + key + ".png")) {
+      const cover = w === 1080 && shot ? shot : await stage(p, s, i, 1080);
       fs.writeFileSync(
         dir + key + ".png",
-        (await stage(p, s, i, 1080))(0.7, "", true).toBuffer("image/png"),
+        cover(0.7, "", true).toBuffer("image/png"),
       );
+    }
     progress("Rendering shot " + (i + 1), frame, totalFrames);
     await encode(
       key,
@@ -217,7 +262,9 @@ export async function render(p, progress, signal) {
           false,
           j - cue.frame,
           j / 30,
-          mouth?.[j] ?? 0,
+          lips?.[j]?.[0] ?? 0,
+          lips?.[j]?.[1] ?? 0,
+          peak,
         );
       },
       "Rendering shot " + (i + 1),
@@ -367,6 +414,10 @@ export async function render(p, progress, signal) {
   let report = await run(ff, [
     "-hide_banner",
     "-nostats",
+    "-threads",
+    threads,
+    "-filter_threads",
+    threads,
     "-i",
     file,
     "-vf",

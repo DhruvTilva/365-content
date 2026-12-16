@@ -38,10 +38,19 @@ import "@fontsource/dm-sans/700.css";
 import "@fontsource/dm-sans/800.css";
 import "./studio.css";
 import { guides, research, historicalMismatch } from "../research.mjs";
-import { clockLabel } from "../runtime.mjs";
+import {
+  clockLabel,
+  endingFrames,
+  signoffFrames,
+  outroFrames,
+} from "../runtime.mjs";
+import { intentions, intentFor, direction } from "../performance.mjs";
+import castDemo from "../samples/Cast/Meet-the-cast.mp4?url";
+import castSheet from "../assets/market-cast.png?url";
+import { roster, sceneCasts, suggestedCast, acting } from "../cast.mjs";
 import sampleProject from "../samples/Dialogue/project.json";
 import sampleFilm from "../samples/Dialogue/Stock-split.mp4?url";
-import sampleCover from "../samples/Dialogue/Stock-split.png?url";
+const sampleCover = "/sample-cover.jpg";
 import sampleVoice from "../samples/Dialogue/Stock-split.wav?url";
 import {
   series,
@@ -50,9 +59,12 @@ import {
   genders,
   formats,
   casts,
+  actorFor,
+  castFor,
   dialogue,
   guestLine,
   delivery,
+  readings,
   genderOf,
   postCaption,
   disclosure,
@@ -147,6 +159,7 @@ function voiceForm(v) {
     ...v,
     voice: genderOf(v.voice),
     characters: v.characters ?? "Auto",
+    castVoices: v.castVoices ?? false,
     format: v.format ?? "Auto",
     pace: v.pace ?? "Conversational",
   };
@@ -158,6 +171,23 @@ function VoiceControls({ v, set }) {
     <Field v={v} set={set} label="Narrator" k="voice" options={genders} />
   );
 }
+// Release buffered video/audio on navigation, including paused previews.
+function releaseMedia(el: HTMLMediaElement) {
+  el.pause();
+  el.removeAttribute("src");
+  el.load();
+}
+function releaseOnDetach(el: HTMLMediaElement | null) {
+  if (el) return () => releaseMedia(el);
+}
+function usePlayer<T extends HTMLMediaElement>() {
+  const ref = useRef<T>(null);
+  React.useLayoutEffect(() => {
+    const player = ref.current;
+    if (player) return () => releaseMedia(player);
+  }, []);
+  return ref;
+}
 function Audition({ voice, index }) {
   return (
     <div className="audition">
@@ -165,8 +195,9 @@ function Audition({ voice, index }) {
         <strong>Voice preview</strong> · {delivery[index].tone}
       </p>
       <audio
+        ref={releaseOnDetach}
         controls
-        preload="metadata"
+        preload="none"
         key={voice + "-" + index}
         aria-label={series[index] + " · " + voice}
         src={"/voice/" + voice + "-" + index}
@@ -174,8 +205,69 @@ function Audition({ voice, index }) {
     </div>
   );
 }
-function Listen({ v, s, set }) {
+function TryVoice({ v }) {
+  const [line, update] = state({
+    speech: delivery[v.series].sample,
+    speaker: "Host",
+    reading: "Auto",
+    take: 0,
+  });
+  return (
+    <details>
+      <summary>Try your own line</summary>
+      <p>
+        Hear your selected pace and pronunciation dictionary. This test stays
+        out of the script.
+      </p>
+      <Field
+        label="Test line"
+        v={line}
+        k="speech"
+        set={update}
+        area
+        maxLength={220}
+      />
+      {dialogue(v) && (
+        <Field
+          label="Test speaker"
+          v={line}
+          k="speaker"
+          set={update}
+          options={["Host", "Guest"]}
+        />
+      )}
+      <Field
+        label="Line delivery"
+        v={line}
+        k="reading"
+        set={update}
+        options={readings}
+      />
+      <Listen
+        key={JSON.stringify([
+          v.series,
+          v.voice,
+          v.format,
+          v.pace,
+          v.dictionary,
+          v.castVoices,
+          v.characters,
+          actorFor(v, line),
+          line.speaker,
+          line.speech,
+          line.reading,
+        ])}
+        v={v}
+        s={line}
+        set={update}
+        testing
+      />
+    </details>
+  );
+}
+function Listen({ v, s, set, testing = false }) {
   const [url, U] = state(""),
+    [spoken, pronounced] = state(""),
     [busy, B] = state(false),
     [err, E] = state("");
   const active = useRef(true);
@@ -195,10 +287,13 @@ function Listen({ v, s, set }) {
         series: v.series,
         speech: s.speech,
         speaker: s.speaker,
+        character: actorFor(v, s) ?? "Auto",
+        reading: s.reading,
         take,
       });
       if (active.current) {
         set({ ...s, take });
+        pronounced(x.spoken);
         U(x.url);
       }
     } catch (e) {
@@ -210,25 +305,112 @@ function Listen({ v, s, set }) {
   return (
     <>
       <div className="flex">
-        <Button disabled={busy} onClick={() => listen(s.take || 0)}>
+        <Button
+          disabled={busy || !s.speech.trim()}
+          onClick={() => listen(s.take || 0)}
+        >
           <AudioLines />
           {busy ? "Preparing…" : "Hear this line"}
         </Button>
         {genders.includes(v.voice) && (
           <Button
-            disabled={busy}
+            disabled={busy || !s.speech.trim()}
             onClick={() => listen(((s.take || 0) + 1) % 1000)}
           >
             Another take
           </Button>
         )}
       </div>
+      {v.castVoices && v.characters !== "Off" && (
+        <p>
+          Voice · {actorFor(v, s)} · {acting[actorFor(v, s)]?.direction}
+        </p>
+      )}
       {err && <p>{err}</p>}
-      {url && <audio controls autoPlay src={url} />}
+      {url && spoken !== s.speech && <p>Spoken as · {spoken}</p>}
+      {url && <audio ref={releaseOnDetach} controls autoPlay src={url} />}
       {genders.includes(v.voice) && (
-        <p>Take {(s.take || 0) + 1}. Render edits to use this take.</p>
+        <p>
+          Take {(s.take || 0) + 1}.
+          {!testing && " Render edits to use this take."}
+        </p>
       )}
     </>
+  );
+}
+function CastPicker({ v, set }) {
+  const [showCastVideo, show] = state(false);
+  const auto = v.characters === "Auto";
+  const suggested =
+    auto && v.series != null
+      ? suggestedCast(v).slice(0, dialogue(v) ? 2 : 1)
+      : [];
+  return (
+    <details
+      className="cast-picker"
+      onToggle={(e) => show(e.currentTarget.open)}
+    >
+      <summary>Character pool · {roster.length} characters</summary>
+      {showCastVideo && (
+        <video
+          ref={releaseOnDetach}
+          controls
+          playsInline
+          preload="none"
+          aria-label="Meet the animated cast"
+          src={castDemo}
+          style={{
+            display: "block",
+            margin: "12px auto",
+            width: "min(100%,240px)",
+            aspectRatio: "9 / 16",
+            borderRadius: 12,
+            background: "#070d1d",
+          }}
+        />
+      )}
+      <p>
+        {auto
+          ? "Auto chooses by topic, series and speaker."
+          : v.characters === "Off"
+            ? "Story characters are off."
+            : v.characters === "Bull & Bear"
+              ? "The pair appears on presenter shots."
+              : "Selected host · " + v.characters}
+        {suggested.length > 0 && " Suggested · " + suggested.join(" and ")}
+      </p>
+      <div className="cast-grid">
+        {roster.map(({ name, role, x, y, width, height }) => (
+          <button
+            key={name}
+            type="button"
+            title={role}
+            aria-label={name}
+            aria-pressed={v.characters === name}
+            onClick={() => set({ ...v, characters: name })}
+          >
+            <span
+              style={{
+                aspectRatio: width + "/" + height,
+                backgroundImage: "url(" + castSheet + ")",
+                backgroundSize: 153600 / width + "% " + 102400 / height + "%",
+                backgroundPosition:
+                  (100 * x) / (1536 - width) +
+                  "% " +
+                  (100 * y) / (1024 - height) +
+                  "%",
+              }}
+            />
+            {name}
+          </button>
+        ))}
+      </div>
+      <p>
+        Choose a host or assign a character in Scenes. Reels animate the
+        approved artwork in 2D with speech-driven facial reactions. Charts and
+        product demos stay clear. The Bull still closes every Reel.
+      </p>
+    </details>
   );
 }
 function Options({ v, set, editor = false, creating = false }) {
@@ -265,10 +447,26 @@ function Options({ v, set, editor = false, creating = false }) {
           k="characters"
           options={casts}
         />
-        {!editor && <VoiceControls v={v} set={set} />}
+        {!editor && !v.audio && (!v.castVoices || v.characters === "Off") && (
+          <VoiceControls v={v} set={set} />
+        )}
       </div>
+      {v.characters !== "Off" && !v.audio && (
+        <CheckBox
+          value={v.castVoices}
+          set={(castVoices) => set({ ...v, castVoices })}
+        >
+          Use character voices
+        </CheckBox>
+      )}
+      <CastPicker v={v} set={set} />
       {!editor && v.series != null && !v.audio && (
-        <Audition voice={v.voice} index={v.series} />
+        <>
+          {(!v.castVoices || v.characters === "Off") && (
+            <Audition voice={v.voice} index={v.series} />
+          )}
+          <TryVoice key={v.series} v={v} />
+        </>
       )}
       <details open={!creating}>
         <summary>Playback &amp; voice options</summary>
@@ -281,16 +479,10 @@ function Options({ v, set, editor = false, creating = false }) {
           </p>
         )}
         <p>
-          {v.characters === "Off"
-            ? "Characters are off. Voice settings stay the same."
-            : v.characters === "Bull & Bear"
-              ? "Bull and Bear appear on dial shots. Charts and demos stay clear."
-              : "Auto shows Bull and Bear on dialogue openings, questions, exclamations and closing dial shots."}
-        </p>
-        <p>
-          Every Reel ends with the Bull’s 4.6-second sign-off and the 2.7-second
-          Terminal365 animation, even when story characters are off. Auto and
-          Paper end in light mode. Midnight ends in dark mode.
+          Every Reel ends with the Bull’s {signoffFrames / 30}-second sign-off
+          and the {outroFrames / 30}-second Terminal365 animation, even when
+          story characters are off. Auto and Paper end in light mode. Midnight
+          ends in dark mode.
         </p>
         <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
           Original background audio
@@ -361,15 +553,54 @@ function App() {
     [msg, M] = state(""),
     [form, F] = state<any>({}),
     [pending, B] = state(false);
-  const refresh = () => api("state").then(D);
+  const [detail, setDetail] = state<any>(null);
+  const refresh = () => api("state?cards=1").then(D);
+  const selected =
+    page === "Project" ? db?.projects.find((x) => x.id === id) : null;
+  const editing = selected && selected.id !== db.busy ? selected.updated : null;
+  effect(() => {
+    setDetail(null);
+    if (!editing) return;
+    let stale = false;
+    api("projects/" + id)
+      .then((value) => {
+        if (!stale) setDetail({ value, revision: editing });
+      })
+      .catch((e) => {
+        if (!stale) M(e.message);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [id, editing]);
   effect(() => {
     refresh().catch((e) => M(e.message));
   }, []);
   effect(() => {
-    if (db?.busy) {
-      const t = setInterval(refresh, 1200);
-      return () => clearInterval(t);
+    if (!db?.busy) return;
+    let stopped = false,
+      timer;
+    async function poll() {
+      try {
+        if (document.hidden) return;
+        const status = await api("progress");
+        if (stopped) return;
+        if (status.id !== db.busy) await refresh();
+        else
+          D((prev) =>
+            prev.busy === status.id ? { ...prev, progress: status } : prev,
+          );
+      } catch (e) {
+        if (!stopped) M(e.message);
+      } finally {
+        if (!stopped) timer = setTimeout(poll, 1200);
+      }
     }
+    void poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [db?.busy]);
   effect(() => {
     if (msg) {
@@ -379,8 +610,14 @@ function App() {
   }, [msg]);
   if (!db) return <main>{msg || "Opening Terminal365…"}</main>;
   const projects = db.projects,
-    p = projects.find((x) => x.id === id);
+    p =
+      selected && db.busy === id
+        ? { ...selected, ...db.progress, plan: null }
+        : detail?.value.id === id && detail.revision === editing
+          ? detail.value
+          : null;
   const go = (k) => {
+    if (page === "Create" && k !== "Create") F({});
     P(k);
     window.scrollTo(0, 0);
   };
@@ -422,8 +659,9 @@ function App() {
   const update = async (url, b) => {
     const q = await api(url, b);
     await refresh();
-    if (q.id) open(q);
-    else M("Saved");
+    if (q.id) {
+      open(q);
+    } else M("Saved");
   };
   const ctx = { db, projects, create, open, update, action, copy, pending, go };
   return (
@@ -490,8 +728,14 @@ function App() {
         ) : page === "Create" ? (
           <Create {...ctx} v={form} set={F} />
         ) : p ? (
-          <Editor {...ctx} key={id + p.updated} p={p} />
-        ) : null}
+          <Editor
+            {...ctx}
+            key={id + p.updated + (db.busy === id ? "busy" : "")}
+            p={p}
+          />
+        ) : (
+          <p>Opening project…</p>
+        )}
       </main>
       {msg && (
         <div role="alert" onClick={() => M("")}>
@@ -509,8 +753,8 @@ async function playAudibly(player: HTMLMediaElement) {
 
 function MarketSample({ compact = false }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const film = useRef<HTMLVideoElement>(null);
-  const track = useRef<HTMLAudioElement>(null);
+  const film = usePlayer<HTMLVideoElement>();
+  const track = usePlayer<HTMLAudioElement>();
   const [error, setError] = state("");
   const [listening, setListening] = state(false);
   async function watch(start = 0) {
@@ -518,6 +762,7 @@ function MarketSample({ compact = false }) {
     setError("");
     dialog.current.showModal();
     try {
+      film.current.src = sampleFilm;
       film.current.currentTime = start;
       await playAudibly(film.current);
     } catch {
@@ -586,7 +831,9 @@ function MarketSample({ compact = false }) {
         className="reel-player"
         ref={dialog}
         aria-label="Bull and Bear sample"
-        onClose={() => film.current.pause()}
+        onClose={() => {
+          if (film.current && !dialog.current?.open) releaseMedia(film.current);
+        }}
       >
         <div className="title">
           <strong>Bull &amp; Bear</strong>
@@ -604,7 +851,6 @@ function MarketSample({ compact = false }) {
           playsInline
           preload="none"
           poster={sampleCover}
-          src={sampleFilm}
         />
         {error && <p>{error}</p>}
         <div className="flex">
@@ -623,6 +869,8 @@ function MarketSample({ compact = false }) {
 function Home({ projects, open, create, go, home }) {
   const [q, Q] = state(""),
     [filter, S] = state("All");
+  const [pageIndex, jump] = state(0);
+  const pageSize = 12;
   const results = projects.filter(
     (p) =>
       [p.topic, p.label, p.plan?.angle, p.plan?.caption]
@@ -681,9 +929,18 @@ function Home({ projects, open, create, go, home }) {
           <input
             placeholder="Search titles, series, captions"
             value={q}
-            onChange={(e) => Q(e.target.value)}
+            onChange={(e) => {
+              Q(e.target.value);
+              jump(0);
+            }}
           />
-          <select value={filter} onChange={(e) => S(e.target.value)}>
+          <select
+            value={filter}
+            onChange={(e) => {
+              S(e.target.value);
+              jump(0);
+            }}
+          >
             {["All", ...new Set<string>(projects.map((p) => p.status))].map(
               (x) => (
                 <option key={x}>{x}</option>
@@ -693,22 +950,49 @@ function Home({ projects, open, create, go, home }) {
         </div>
       )}
       <div className="cards">
-        {results.slice(0, home ? 4 : undefined).map((p) => (
-          <button className="card" key={p.id} onClick={() => open(p)}>
-            <div className="poster">
-              {p.output ? <img src={media(p)} alt="" /> : <Clapperboard />}
-              <em>{p.status}</em>
-              <time>{p.output ? clockLabel(p.output.duration) : "Auto"}</time>
-            </div>
-            <small>{p.label}</small>
-            <strong>{p.topic || p.plan?.angle || "Untitled"}</strong>
-            <span>
-              {p.pilot ? "Pilot · " : ""}
-              {p.date}
-            </span>
-          </button>
-        ))}
+        {results
+          .slice(pageIndex * pageSize, home ? 4 : (pageIndex + 1) * pageSize)
+          .map((p) => (
+            <button className="card" key={p.id} onClick={() => open(p)}>
+              <div className="poster">
+                {p.output ? (
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={media(p) + "?thumb=1"}
+                    alt=""
+                  />
+                ) : (
+                  <Clapperboard />
+                )}
+                <em>{p.status}</em>
+                <time>{p.output ? clockLabel(p.output.duration) : "Auto"}</time>
+              </div>
+              <small>{p.label}</small>
+              <strong>{p.topic || p.plan?.angle || "Untitled"}</strong>
+              <span>
+                {p.pilot ? "Pilot · " : ""}
+                {p.date}
+              </span>
+            </button>
+          ))}
       </div>
+      {!home && results.length > pageSize && (
+        <div className="flex">
+          <Button disabled={!pageIndex} onClick={() => jump(pageIndex - 1)}>
+            Previous
+          </Button>
+          <span>
+            Page {pageIndex + 1} of {Math.ceil(results.length / pageSize)}
+          </span>
+          <Button
+            disabled={(pageIndex + 1) * pageSize >= results.length}
+            onClick={() => jump(pageIndex + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
       {!results.length && (
         <p>
           No projects here yet. Start with a series below or create a new Reel.
@@ -939,8 +1223,9 @@ function Create({ v, set, projects, update, action, copy, pending }) {
                 {upload("audio", "audio/wav,audio/mpeg")}
               </div>
               <p>
-                Recordings play at their original pace. Leave 7.3 seconds for
-                the ending within the five-minute maximum.
+                Recordings play at their original pace. Leave{" "}
+                {endingFrames / 30} seconds for the ending within the
+                five-minute maximum.
               </p>
             </details>
           </section>
@@ -959,7 +1244,8 @@ function Create({ v, set, projects, update, action, copy, pending }) {
               {v.audio
                 ? "Your recording sets the timing."
                 : "The script sets the length. Each shot follows the spoken line."}{" "}
-              The maximum includes the 7.3-second Bull and logo ending.
+              The maximum includes the {endingFrames / 30}-second Bull and logo
+              ending.
             </p>
           </div>
           <Options {...field} creating />
@@ -1214,9 +1500,10 @@ function Settings({ db, action, update }) {
           <MarketSample compact />
           <h2>Series previews</h2>
           <p>
-            Choose Male or Female in production defaults to hear each series.
-            These host samples use the conversational pace. Preview individual
-            lines in Scenes to hear your chosen pace and speaker.
+            These are the series narrators. Turn off character voices to choose
+            Male or Female. These host samples use the conversational pace.
+            Preview individual lines in Scenes to hear your chosen pace and
+            speaker.
           </p>
           {series.map((name, index) => (
             <div key={name}>
@@ -1262,7 +1549,7 @@ function Editor({ p, create, update, action, pending, copy, db }) {
     [metrics, A] = state(p.metrics || {}),
     [feedback, F] = state(p.feedback || ""),
     [post, H] = state(p.post || "");
-  const video = useRef<HTMLVideoElement>(null);
+  const video = usePlayer<HTMLVideoElement>();
   const act = (name, b = {}) =>
     action(() => update("projects/" + p.id, { ...b, action: name }));
   const s = plan?.scenes[i],
@@ -1313,9 +1600,10 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                   <>
                     <video
                       ref={video}
+                      preload="none"
                       controls
                       playsInline
-                      poster={media(p)}
+                      poster={media(p) + "?thumb=1"}
                       src={media(p, "file")}
                     />
                     <Button onClick={action(() => playAudibly(video.current))}>
@@ -1387,7 +1675,9 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                     </div>
                     <p>{s.direction}</p>
                     <div className="grid">
-                      <VoiceControls v={v} set={V} />
+                      {(!v.castVoices || v.characters === "Off" || v.audio) && (
+                        <VoiceControls v={v} set={V} />
+                      )}
                       {!v.audio && <p>{delivery[v.series].tone}</p>}
                     </div>
                     <div className="grid">
@@ -1403,13 +1693,28 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                       maxLength={20}
                     />
                     {s.kind === "dial" && v.characters !== "Off" && (
-                      <Field
-                        v={{ ...s, character: s.character ?? "Auto" }}
-                        set={set}
-                        label="Character in this scene"
-                        k="character"
-                        options={["Auto", "Show", "Hide"]}
-                      />
+                      <>
+                        <Field
+                          v={{ ...s, character: s.character ?? "Auto" }}
+                          set={set}
+                          label="Character in this scene"
+                          k="character"
+                          options={sceneCasts}
+                        />
+                        <Field
+                          v={{ ...s, intent: direction(s.intent) ?? "Auto" }}
+                          set={set}
+                          label="Acting direction"
+                          k="intent"
+                          options={intentions}
+                        />
+                        <p>
+                          On screen ·{" "}
+                          {castFor({ ...v, plan }, s, i)
+                            ? actorFor({ ...v, plan }, s) + " · " + intentFor(s)
+                            : "No character"}
+                        </p>
+                      </>
                     )}
                     {dialogue(v) && (
                       <Field
@@ -1420,6 +1725,15 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                         }
                         k="speaker"
                         options={["Auto", "Host", "Guest"]}
+                      />
+                    )}
+                    {!v.audio && (
+                      <Field
+                        label="Line delivery"
+                        v={{ ...s, reading: s.reading ?? "Auto" }}
+                        set={set}
+                        k="reading"
+                        options={readings}
                       />
                     )}
                     <Field
@@ -1437,7 +1751,11 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           v.dictionary,
                           v.pace,
                           v.format,
+                          v.characters,
+                          v.castVoices,
+                          actorFor({ ...v, plan }, s),
                           s.speaker,
+                          s.reading,
                           s.speech,
                           s.caption,
                           s.title,
@@ -1445,7 +1763,7 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           s.kind,
                           s.points,
                         ])}
-                        v={v}
+                        v={{ ...v, plan }}
                         s={s}
                         set={set}
                       />

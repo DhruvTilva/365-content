@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import sample from "../samples/Dialogue/project.json" with { type: "json" };
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -43,9 +44,21 @@ try {
   assert(
     await page
       .locator("dialog video")
-      .evaluate((v) => v.currentTime > 26 && v.currentTime < 31.3),
+      .evaluate(
+        (v, output) =>
+          v.currentTime > output.outroStart && v.currentTime < output.logoStart,
+        sample.output,
+      ),
   );
   await click("Close sample");
+  await page.waitForFunction(() => {
+    const film = document.querySelector("dialog video");
+    return !film.hasAttribute("src") && film.readyState === 0;
+  });
+  const summary = await page.evaluate(
+    async () => (await (await fetch("/api/state?cards=1")).json()).projects,
+  );
+  assert(summary.every((p) => !("research" in p) && !p.plan.scenes));
   await page.reload();
   await click("Play with sound");
   await sound("dialog video");
@@ -61,11 +74,23 @@ try {
   );
   await click("Library");
   await page
+    .locator(".card img")
+    .first()
+    .evaluate(async (img) => {
+      await img.decode();
+      if (img.naturalWidth > 360) throw Error("Library loaded full-size cover");
+    });
+  await page
     .getByText("Bull & Bear · Stock split", { exact: true })
     .first()
     .click();
   await click("Play with sound");
   await sound(".screen video");
+  await page.getByLabel("Acting direction").selectOption("Relaxed");
+  assert.equal(
+    await page.getByLabel("Acting direction").inputValue(),
+    "Relaxed",
+  );
   await page.getByLabel("Character in this scene").selectOption("Hide");
   await click("Create");
   await page.getByLabel("Market characters").selectOption("Off");

@@ -46,10 +46,10 @@ test("Bull sign-off has a fixed read and a separate logo animation", () => {
   const seconds =
     wav.readUInt32LE(wav.indexOf("data", 12) + 4) / wav.readUInt32LE(28);
   assert.equal(seconds * 30, signoffFrames);
-  assert.equal((signoffFrames + outroFrames) / 30, 7.3);
+  assert.equal((signoffFrames + outroFrames) / 30, 6.1);
   assert.deepEqual(
     signoffCues.map((c) => c[1]),
-    ["Aur ab aap ho…", "kal se thode aur smart!", "Terminal365"],
+    ["Aur ab aap ho…", "kal se thode aur", "SMART!"],
   );
   const frame = bullSignoff(270);
   const before = frame(6).toBuffer("image/png");

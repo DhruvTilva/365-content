@@ -1,3 +1,5 @@
+import { intentions, direction } from "./performance.mjs";
+import { sceneCasts, castDirection } from "./cast.mjs";
 import { storySeconds } from "./runtime.mjs";
 import { guides } from "./research.mjs";
 export { research } from "./research.mjs";
@@ -7,6 +9,7 @@ import fs from "node:fs";
 import {
   series,
   voices,
+  readings,
   delivery,
   postCaption,
   dialogue,
@@ -21,6 +24,7 @@ const asset = z
   .optional();
 export const settings = z.object({
   provider: z.enum(["Codex", "Claude Pro", "Manual"]),
+  castVoices: z.boolean().default(false),
   characters: z.enum(casts).default("Auto"),
   format: z.enum(formats).default("Auto"),
   voice: z.enum(voices),
@@ -55,7 +59,9 @@ export const scene = z.object({
   badge: z.string().trim().max(20).optional(),
   hero: str(24),
   caption: str(105),
-  character: z.enum(["Auto", "Show", "Hide"]).optional(),
+  character: z.enum(sceneCasts).optional(),
+  intent: z.preprocess(direction, z.enum(intentions)).optional(),
+  reading: z.enum(readings).optional(),
   speaker: z.enum(["Auto", "Host", "Guest"]).optional(),
   speech: str(220),
   take: z.int().min(0).max(999).optional(),
@@ -162,7 +168,9 @@ export function prompt(p, memory = [], index, overrun) {
         speech: "",
         caption: "",
         kind: "dial",
-        ...(p.audio ? { seconds: 1 } : {}),
+        character: "Auto",
+        intent: "Auto",
+        ...(p.audio ? { seconds: 1 } : { reading: "Auto" }),
         points: [],
         focus: [0.5, 0.5],
         direction: "",
@@ -195,6 +203,13 @@ export function prompt(p, memory = [], index, overrun) {
       : "\nOmit seconds. The recorded speech determines each cut.") +
     "\nDelivery for this series: " +
     delivery[p.series].tone +
+    "\n" +
+    castDirection(p) +
+    "\nChoose intent for the acting on each dial shot. Use Relaxed for ordinary commentary, Explain for walking through an example, Question for genuine curiosity, Concern for risks, Reveal for the answer, Playful for a joke, Encourage for praise, or Auto. Keep most beats subtle. Acting uses facial expressions and head movement only." +
+    (p.audio
+      ? ""
+      : "\nChoose reading per scene. Use Explain for connected speech, Question for a real doubt, Numbers to slow down a calculation, Reveal for the answer, Aside for a quick playful reaction, or Auto. Keep each line speakable in one breath. Let punctuation carry the rhythm. Follow a dense figure with what it means in everyday language. Spell unfamiliar names phonetically and separate spoken initials with spaces.") +
+    "\nWhen it helps a light topic click, work in one brief, original everyday comparison or a witty callback to the opening. Let the humour come from the misunderstanding. Skip jokes on losses, distress, fraud or serious news. Avoid canned banter, forced slang and laugh cues." +
     (dialogue(p)
       ? "\nWrite a conversation between two friends. Include speaker in every scene, either Guest or Host. Start with the Guest reacting to a concrete everyday situation. Have the Host answer directly with a worked example. Let the Guest interrupt with one specific doubt, then pay it off. One speaker per scene. Use dial shots for reactions and questions. Keep chart shots for evidence. Never put speaker names in speech or captions."
       : "\nOne narrator. Give each important number its own breath and land the visual on it. Vary short observations with fuller explanations.") +

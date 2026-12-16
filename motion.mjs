@@ -1,7 +1,8 @@
-import { presenters, exchange } from "./presenters.mjs";
-import { showCast, guestLine, dialogue } from "./series.mjs";
+import { castPanel, exchange } from "./presenters.mjs";
+import { castFor, guestLine, dialogue } from "./series.mjs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { blue, dark, light, backdrop, wordmark } from "./brand.mjs";
+
 const clamp = (x) => Math.max(0, Math.min(1, x)),
   ease = (x) => 1 - (1 - clamp(x)) ** 4;
 export async function stage(p, s, i, w) {
@@ -12,12 +13,13 @@ export async function stage(p, s, i, w) {
   const bright =
     p.style === "Paper" ||
     (p.style === "Auto" && [1, 3].includes(p.series) && i % 2 === 1);
-  const theme = bright && !showCast(p, s, i) ? light : dark,
+  const cast = castFor(p, s, i);
+  const theme = bright && !cast ? light : dark,
     { bg, ink, mid, link } = theme;
   const accent =
     !p.color || p.color.toLowerCase() === "#65edc4" ? blue : p.color;
   const red = bright ? "#B92326" : "#FF736A";
-  const cast = showCast(p, s, i);
+
   const bear = dialogue(p) ? guestLine(p, s) : /[?？]$/.test(s.speech.trim());
   const plate = cast ? exchange(w, bear) : backdrop(w, bright);
   const box = (x, y, a, b, col) => {
@@ -81,6 +83,8 @@ export async function stage(p, s, i, w) {
     cueAge = 12,
     seconds = t * s.seconds,
     open = 0,
+    round = 0,
+    peak,
   ) => {
     c.save();
     c.scale(w / 1080, w / 1080);
@@ -145,19 +149,7 @@ export async function stage(p, s, i, w) {
     c.scale(zoom, zoom);
     c.translate(-cx, -965);
     if (cast) {
-      presenters(c, {
-        guest: bear,
-        index: i,
-        finale: i === p.plan.scenes.length - 1,
-        cover,
-        question: /[?？]$/.test(s.speech.trim()),
-        t,
-        seconds,
-        open,
-        hero: s.hero,
-        type,
-        accent,
-      });
+      castPanel(c, p, s, i, cover, t, seconds, open, type, round, peak);
     } else if (i === 0 && s.kind === "dial" && p.series === 1) {
       c.save();
       c.translate(cx, 963);

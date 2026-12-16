@@ -1,9 +1,11 @@
+import { acting } from "./cast.mjs";
 import { storySeconds, StoryTooLong } from "./runtime.mjs";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import {
+  actorFor,
   rates,
   modern,
   delivery,
@@ -18,38 +20,29 @@ const version = createHash("sha256")
   .update(fs.readFileSync("tools/narrate.py"))
   .update(fs.readFileSync("tools/speak.py"))
   .digest("hex");
-export function pronunciation(speech, dictionary = {}) {
-  const defaults = {
-    निफ्टी: "निफ़्टी",
-    Nifty: "निफ़्टी",
-    Sensex: "सेंसेक्स",
-    NSE: "एन एस ई",
-    SEBI: "सेबी",
-    IPO: "आई पी ओ",
-    RBI: "आर बी आई",
-    BSE: "बी एस ई",
-    ETF: "ई टी एफ",
-    SIP: "एस आई पी",
-    GST: "जी एस टी",
-  };
-  let text = speech.trim().replace(/\s+/g, " ");
-  for (let [key, value] of Object.entries({ ...defaults, ...dictionary }).sort(
-    ([a], [b]) => b.length - a.length,
-  )) {
-    if (key) text = text.replaceAll(key, () => value);
-    if (text.length > 600)
-      throw Error("Shorten the spoken line or pronunciation substitutions");
-  }
-  return text;
+import { pronunciation } from "./pronunciation.mjs";
+export { pronunciation };
+function readingFor(s) {
+  if (s.reading && s.reading !== "Auto") return s.reading;
+  if (/[?？]$/.test(s.speech.trim())) return "Question";
+  if (/₹|%|रुपय|करोड़|लाख|परसेंट|प्रतिशत|दशमलव/.test(s.speech)) return "Numbers";
+  return "Explain";
 }
 export function lineFor(p, s) {
-  const [voice, base] = guestLine(p, s)
-      ? p.voice === "Male"
-        ? ["inaya", 1]
-        : ["M4", 1.01]
-      : profile(p),
+  const actor =
+    p.castVoices && genders.includes(p.voice) && !p.audio
+      ? acting[actorFor(p, s)]
+      : null;
+  const mix = actor?.secondary ? [actor.secondary, actor.blend] : null;
+  const [voice, base] = actor
+      ? [actor.voice, actor.speed]
+      : guestLine(p, s)
+        ? p.voice === "Male"
+          ? ["inaya", 1]
+          : ["M4", 1.01]
+        : profile(p),
     speed =
-      genders.includes(p.voice) && !dialogue(p) && voice !== "inaya"
+      !actor && genders.includes(p.voice) && !dialogue(p) && voice !== "inaya"
         ? base * (rates[p.pace] ?? 1)
         : base,
     text = pronunciation(
@@ -58,11 +51,24 @@ export function lineFor(p, s) {
         ? { बाज़ार: "बाजार", क्लोज़: "क्लोज", ...p.dictionary }
         : p.dictionary,
     );
+  const reading = readingFor(s);
+  const beat = actor?.beat ?? delivery[p.series ?? 0].pause;
   const take = modern.includes(voice) ? s.take || 0 : 0;
   const key = createHash("sha256")
-    .update(JSON.stringify([text, voice, take, speed, version]))
+    .update(
+      JSON.stringify([text, voice, take, speed, reading, beat, mix, version]),
+    )
     .digest("hex");
-  return { text, voice, speed, take, file: cache + "/" + key + ".wav" };
+  return {
+    text,
+    voice,
+    mix,
+    speed,
+    take,
+    reading,
+    beat,
+    file: cache + "/" + key + ".wav",
+  };
 }
 export async function record(p, scenes, signal, progress = () => {}) {
   fs.mkdirSync(cache, { recursive: true });
@@ -81,7 +87,16 @@ export async function record(p, scenes, signal, progress = () => {}) {
     ? {
         lines: missing
           .sort((a, b) => a.voice.localeCompare(b.voice))
-          .map((a) => [a.text, a.take, a.file, a.voice, a.speed]),
+          .map((a) => [
+            a.text,
+            a.take,
+            a.file,
+            a.voice,
+            a.speed,
+            a.reading,
+            a.beat,
+            a.mix,
+          ]),
       }
     : missing.map((a) => [a.text, a.voice, a.file + ".tmp.wav"]);
   signal.throwIfAborted();
@@ -127,29 +142,42 @@ export async function record(p, scenes, signal, progress = () => {}) {
 export const speakingRate = (p) =>
   p.audio
     ? 1
-    : genders.includes(p.voice)
-      ? profile(p)[0] === "inaya"
-        ? 0.95 * (rates[p.pace] ?? 1)
-        : dialogue(p)
-          ? (rates[p.pace] ?? 1)
-          : 1
-      : (rates[p.pace] ?? 1) *
-        (p.voice === "inaya" ? 0.94 : p.voice === "M4" ? 0.925 : 1);
+    : p.castVoices && p.characters !== "Off" && genders.includes(p.voice)
+      ? (rates[p.pace] ?? 1)
+      : genders.includes(p.voice)
+        ? profile(p)[0] === "inaya"
+          ? 0.95 * (rates[p.pace] ?? 1)
+          : dialogue(p)
+            ? (rates[p.pace] ?? 1)
+            : 1
+        : (rates[p.pace] ?? 1) *
+          (p.voice === "inaya" ? 0.94 : p.voice === "M4" ? 0.925 : 1);
 export function timing(p, scenes, seconds) {
   const rate = speakingRate(p);
   const spoken = seconds.map((s) => s / rate);
-  const beat = genders.includes(p.voice) ? delivery[p.series ?? 0].pause : 0.13;
-  const pause = scenes.map((s, i) =>
-    p.audio
+  const defaultBeat = genders.includes(p.voice)
+    ? delivery[p.series ?? 0].pause
+    : 0.13;
+  const pause = scenes.map((s, i) => {
+    const beat = p.castVoices
+      ? (acting[actorFor(p, s)]?.beat ?? defaultBeat)
+      : defaultBeat;
+    return p.audio
       ? 0
       : i === scenes.length - 1
         ? 0.38
-        : /[?？]$/.test(s.speech.trim())
+        : readingFor(s) === "Question"
           ? beat + (guestLine(p, s) ? 0.04 : 0.14)
           : /[,،…]$/.test(s.speech.trim())
             ? 0.055
-            : beat,
-  );
+            : readingFor(scenes[i + 1]) === "Reveal"
+              ? beat + 0.095
+              : readingFor(s) === "Aside"
+                ? 0.08
+                : readingFor(s) === "Numbers"
+                  ? beat + 0.045
+                  : beat;
+  });
   const sum = (a) => a.reduce((v, n) => v + n, 0);
   const counts = spoken.map((s, i) => Math.ceil(30 * (s + pause[i]) - 1e-7));
   if (p.audio) {
