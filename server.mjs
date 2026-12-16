@@ -1,14 +1,16 @@
+import { storySeconds, StoryTooLong } from "./runtime.mjs";
+import { seedDialogue } from "./tools/seed-dialogue.mjs";
 import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import serve from "@fastify/static";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { account, generate } from "./codex.mjs";
+import { account, generate, login, logout } from "./codex.mjs";
 import {
   brief,
   settings,
@@ -65,6 +67,7 @@ for (let p of all())
       status: "Paused",
       error: "Interrupted. Resume from saved work.",
     });
+seedDialogue(db);
 for (let i of [0, 1, 3, 4]) {
   const file = "data/pilot" + i + ".json";
   if (fs.existsSync(file) && !all().some((p) => p.id === "pilot" + i))
@@ -101,6 +104,8 @@ for (const id of [
 let busy = null,
   previewing = false;
 function queue(p, action, index) {
+  if (changingAccount || signIn?.pending)
+    throw Error("Finish or cancel Codex sign-in first.");
   if (busy || previewing)
     throw Error("A render is running. Wait for it to finish or cancel.");
   if (p.series === 2 && (!p.image || !p.topic))
@@ -157,7 +162,23 @@ function queue(p, action, index) {
         p.review = null;
         store(p);
       }
-      p.output = await render(p, progress, signal);
+      try {
+        p.output = await render(p, progress, signal);
+      } catch (e) {
+        // Only shorten a fresh model draft. Never replace a user edit or a recording.
+        if (!(e instanceof StoryTooLong) || p.audio || action !== "generate")
+          throw e;
+        progress("Shortening the script to fit the measured read");
+        const shorter = await generate(
+          prompt(p, memory(p), undefined, e.duration),
+          p.image,
+          signal,
+        );
+        signal.throwIfAborted();
+        p.plan = validate(p, shorter);
+        store(p);
+        p.output = await render(p, progress, signal);
+      }
       p.status = "Review";
       p.stage = "Completed";
       p.review = null;
@@ -211,7 +232,7 @@ app.addHook("onRequest", async (req, res) => {
     );
 });
 await app.register(multipart, {
-  limits: { fileSize: 30 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 100 * 1024 * 1024, files: 1 },
 });
 await app.register(serve, { root: path.resolve("dist") });
 app.get("/api/state", async () => ({
@@ -222,7 +243,51 @@ app.get("/api/state", async () => ({
     ) || defaults,
   busy: busy?.id,
 }));
-app.get("/api/account", async () => account());
+let changingAccount = false,
+  signIn = null;
+app.addHook("onSend", async (req, reply, payload) => {
+  if (req.url.startsWith("/api/account"))
+    reply.header("Cache-Control", "no-store");
+  return payload;
+});
+app.get("/api/account", async () => {
+  if (signIn?.pending) return { pending: true };
+  return account();
+});
+app.post("/api/account/:action", async (req) => {
+  const { action } = req.params;
+  if (action === "cancel") {
+    signIn?.cancel();
+    signIn = null;
+    return {};
+  }
+  if (busy || changingAccount || signIn?.pending)
+    throw Error("Wait for the current task to finish.");
+  changingAccount = true;
+  try {
+    if (action === "logout") {
+      await logout();
+      signIn = null;
+      return {};
+    }
+    if (action !== "login") throw Error("Unknown account action");
+    const { authUrl, done, cancel } = await login();
+    const session = { pending: true, cancel };
+    signIn = session;
+    done.then((success) => {
+      session.success = success;
+      session.pending = false;
+    });
+    return { authUrl };
+  } finally {
+    changingAccount = false;
+  }
+});
+app.get("/api/account/login", async () => ({
+  pending: Boolean(signIn?.pending),
+  success: signIn?.success,
+}));
+
 app.post("/api/settings", async (req) => {
   const cfg = settings.parse(req.body);
   db.prepare("INSERT OR REPLACE INTO configs VALUES(1,?)").run(
@@ -253,7 +318,15 @@ app.post("/api/upload", async (req) => {
     id = randomUUID() + (visual ? ".png" : ".wav");
   const args = visual
     ? ["-frames:v", "1", "-update", "1"]
-    : ["-vn", "-t", "121", "-ar", "48000", "-ac", "1"];
+    : [
+        "-vn",
+        "-t",
+        String(Math.ceil(storySeconds) + 1),
+        "-ar",
+        "48000",
+        "-ac",
+        "1",
+      ];
   const child = promisify(execFile)(
     ff,
     [
@@ -277,9 +350,21 @@ app.post("/api/upload", async (req) => {
   try {
     await child;
     const { format, streams } = inspect("data/" + id);
-    if (!streams.length || Number(format.duration) > 120) throw Error();
-  } catch {
+    if (
+      !streams.length ||
+      (!visual && !Number.isFinite(Number(format.duration)))
+    )
+      throw Error();
+    if (!visual && Number(format.duration) > storySeconds)
+      throw new StoryTooLong(Number(format.duration));
+  } catch (e) {
     fs.rmSync("data/" + id, { force: true });
+    if (e instanceof StoryTooLong)
+      throw Error(
+        "Voiceover must fit within " +
+          storySeconds +
+          " seconds to leave room for the branded ending.",
+      );
     throw Error("Invalid media or file too long");
   }
   return { id, visual };
@@ -419,6 +504,7 @@ app.post("/api/voice-preview", async (req) => {
     .parse(req.body);
   const line = z
     .object({
+      speaker: z.enum(["Auto", "Host", "Guest"]).optional(),
       speech: z.string().trim().min(1).max(220),
       take: z.int().min(0).max(999).default(0),
     })
@@ -427,7 +513,13 @@ app.post("/api/voice-preview", async (req) => {
   try {
     const [a] = await record(p, [line], AbortSignal.timeout(150000));
     const rate = speakingRate(p);
-    const name = path.basename(a.file, ".wav") + "-" + p.pace + ".wav";
+    const name =
+      createHash("sha256")
+        .update(a.file + ":" + rate)
+        .digest("hex") +
+      "-" +
+      p.pace +
+      ".wav";
     const dest = "data/voice-cache/" + name;
     if (!fs.existsSync(dest)) {
       await promisify(execFile)(
@@ -461,6 +553,9 @@ app.get("/preview/:name", async (req, res) => {
     return res.code(404).send();
   return res.sendFile(name, path.resolve("data/voice-cache"));
 });
+app.get("/samples/dialogue.mp4", async (req, res) =>
+  res.sendFile("Stock-split.mp4", path.resolve("samples/Dialogue")),
+);
 app.get("/voice/:name", async (req, res) => {
   if (
     !genders.some((g) => series.some((_, i) => req.params.name === g + "-" + i))

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { calculations } from "../arithmetic.mjs";
 import React, { useState as state, useEffect as effect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -18,11 +19,17 @@ import {
   Download,
   Pause,
   AudioLines,
+  Volume2,
+  X,
   RotateCcw,
   Play,
   Search,
   Check,
   FileText,
+  Timer,
+  Save,
+  Lightbulb,
+  ChevronDown,
 } from "lucide-react";
 import "@fontsource/dm-sans/400.css";
 import "@fontsource/dm-sans/500.css";
@@ -30,15 +37,26 @@ import "@fontsource/dm-sans/600.css";
 import "@fontsource/dm-sans/700.css";
 import "@fontsource/dm-sans/800.css";
 import "./studio.css";
+import { guides, research, historicalMismatch } from "../research.mjs";
+import { clockLabel } from "../runtime.mjs";
+import sampleProject from "../samples/Dialogue/project.json";
+import sampleFilm from "../samples/Dialogue/Stock-split.mp4?url";
+import sampleCover from "../samples/Dialogue/Stock-split.png?url";
+import sampleVoice from "../samples/Dialogue/Stock-split.wav?url";
 import {
   series,
   defaults,
   weights,
   genders,
+  formats,
+  casts,
+  dialogue,
+  guestLine,
   delivery,
   genderOf,
   postCaption,
   disclosure,
+  outroDisclosure,
 } from "../series.mjs";
 const descriptions = [
   "Follow the session",
@@ -125,7 +143,13 @@ function CheckBox({ children, value, set }) {
   );
 }
 function voiceForm(v) {
-  return { ...v, voice: genderOf(v.voice), pace: "Conversational" };
+  return {
+    ...v,
+    voice: genderOf(v.voice),
+    characters: v.characters ?? "Auto",
+    format: v.format ?? "Auto",
+    pace: v.pace ?? "Conversational",
+  };
 }
 function VoiceControls({ v, set }) {
   return v.audio ? (
@@ -170,6 +194,7 @@ function Listen({ v, s, set }) {
         ...Object.fromEntries(Object.keys(defaults).map((k) => [k, v[k]])),
         series: v.series,
         speech: s.speech,
+        speaker: s.speaker,
         take,
       });
       if (active.current) {
@@ -206,7 +231,7 @@ function Listen({ v, s, set }) {
     </>
   );
 }
-function Options({ v, set, editor = false }) {
+function Options({ v, set, editor = false, creating = false }) {
   const f = { v, set };
   return (
     <>
@@ -217,43 +242,66 @@ function Options({ v, set, editor = false }) {
           k="provider"
           options={["Codex", "Claude Pro", "Manual"]}
         />
-        <label>
-          Target duration
-          <select
-            value={v.duration}
-            onChange={(e) => set({ ...v, duration: Number(e.target.value) })}
-          >
-            {[30, 45, 60, 90].map((n) => (
-              <option key={n} value={n}>
-                {n} seconds
-              </option>
-            ))}
-          </select>
-        </label>
         <Field
           {...f}
           label="Visual style"
           k="style"
           options={["Auto", "Midnight", "Paper"]}
         />
+        {!v.audio && (
+          <Field {...f} label="Story format" k="format" options={formats} />
+        )}
+        {!v.audio && (
+          <Field
+            {...f}
+            label="Speaking pace"
+            k="pace"
+            options={["Relaxed", "Conversational", "Brisk"]}
+          />
+        )}
+        <Field
+          {...f}
+          label="Market characters"
+          k="characters"
+          options={casts}
+        />
         {!editor && <VoiceControls v={v} set={set} />}
       </div>
       {!editor && v.series != null && !v.audio && (
         <Audition voice={v.voice} index={v.series} />
       )}
-      <p>
-        Timing follows narration. The Terminal365 outro adds 2.7 seconds. Auto
-        and Paper end in light mode. Midnight ends in dark mode.
-      </p>
-      <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
-        Original background audio
-      </CheckBox>
-      <CheckBox value={v.draft} set={(draft) => set({ ...v, draft })}>
-        Fast preview at 540p
-      </CheckBox>
-      <details>
-        <summary>Pronunciation dictionary</summary>
-        <Dictionary v={v} set={set} />
+      <details open={!creating}>
+        <summary>Playback &amp; voice options</summary>
+        {!v.audio && v.format !== "Narrator" && (
+          <p>
+            {v.format === "Dialogue"
+              ? "Dialogue uses two voices."
+              : "Auto uses dialogue for Market Mysteries and a single narrator for other series."}{" "}
+            You can assign each line in Scenes.
+          </p>
+        )}
+        <p>
+          {v.characters === "Off"
+            ? "Characters are off. Voice settings stay the same."
+            : v.characters === "Bull & Bear"
+              ? "Bull and Bear appear on dial shots. Charts and demos stay clear."
+              : "Auto shows Bull and Bear on dialogue openings, questions, exclamations and closing dial shots."}
+        </p>
+        <p>
+          Every Reel ends with the Bull’s 4.6-second sign-off and the 2.7-second
+          Terminal365 animation, even when story characters are off. Auto and
+          Paper end in light mode. Midnight ends in dark mode.
+        </p>
+        <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
+          Original background audio
+        </CheckBox>
+        <CheckBox value={v.draft} set={(draft) => set({ ...v, draft })}>
+          Fast preview at 540p
+        </CheckBox>
+        <details>
+          <summary>Pronunciation dictionary</summary>
+          <Dictionary v={v} set={set} />
+        </details>
       </details>
     </>
   );
@@ -346,6 +394,7 @@ function App() {
         ...db.settings,
         series,
         topic: "",
+        instructions: "",
         date: today(),
         research: "",
         sources: "",
@@ -452,6 +501,125 @@ function App() {
     </>
   );
 }
+async function playAudibly(player: HTMLMediaElement) {
+  player.muted = false;
+  player.volume = 1;
+  await player.play();
+}
+
+function MarketSample({ compact = false }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const film = useRef<HTMLVideoElement>(null);
+  const track = useRef<HTMLAudioElement>(null);
+  const [error, setError] = state("");
+  const [listening, setListening] = state(false);
+  async function watch(start = 0) {
+    track.current.pause();
+    setError("");
+    dialog.current.showModal();
+    try {
+      film.current.currentTime = start;
+      await playAudibly(film.current);
+    } catch {
+      setError(
+        "Use the video controls to play, or close this window and choose Listen to narration.",
+      );
+    }
+  }
+  async function listen() {
+    setError("");
+    if (!track.current.paused) {
+      track.current.pause();
+      return;
+    }
+    try {
+      await playAudibly(track.current);
+    } catch {
+      setError("Playback failed. Download the WAV to play the voice track.");
+    }
+  }
+  return (
+    <>
+      <div className={"market-sample" + (compact ? " compact" : "")}>
+        <img
+          src={sampleCover}
+          alt="A bear in a red suit and a bull at their trading desk"
+        />
+        <div>
+          <small>MARKET MYSTERIES · SAMPLE REEL</small>
+          <h2>Bull &amp; Bear explain a stock split</h2>
+          <p>
+            {Math.round(sampleProject.output.duration)} seconds · Hindi dialogue
+            · AI-generated voices
+          </p>
+          <div className="flex">
+            <Button primary onClick={() => watch()}>
+              <Volume2 /> Play with sound
+            </Button>
+            <Button onClick={() => watch(sampleProject.output.outroStart)}>
+              <Play />
+              Preview outro
+            </Button>
+            <Button onClick={listen}>
+              {listening ? <Pause /> : <AudioLines />}
+              {listening ? "Pause narration" : "Listen to narration"}
+            </Button>
+          </div>
+          <audio
+            ref={track}
+            src={sampleVoice}
+            preload="none"
+            onPlay={() => setListening(true)}
+            onPause={() => setListening(false)}
+          />
+          {error && (
+            <p>
+              {error}{" "}
+              <a download href={sampleVoice}>
+                Download WAV
+              </a>
+            </p>
+          )}
+        </div>
+      </div>
+      <dialog
+        className="reel-player"
+        ref={dialog}
+        aria-label="Bull and Bear sample"
+        onClose={() => film.current.pause()}
+      >
+        <div className="title">
+          <strong>Bull &amp; Bear</strong>
+          <button
+            aria-label="Close sample"
+            onClick={() => dialog.current.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <video
+          aria-label="Stock split dialogue sample"
+          ref={film}
+          controls
+          playsInline
+          preload="none"
+          poster={sampleCover}
+          src={sampleFilm}
+        />
+        {error && <p>{error}</p>}
+        <div className="flex">
+          <a download="Stock-split.mp4" href={sampleFilm}>
+            <Download /> Video
+          </a>
+          <a download="Stock-split.wav" href={sampleVoice}>
+            <Download /> Narration
+          </a>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 function Home({ projects, open, create, go, home }) {
   const [q, Q] = state(""),
     [filter, S] = state("All");
@@ -499,6 +667,7 @@ function Home({ projects, open, create, go, home }) {
               </div>
             ))}
           </div>
+          <MarketSample />
           <div className="title">
             <h2>Recent projects</h2>
             <button onClick={() => go("Library")}>
@@ -529,7 +698,7 @@ function Home({ projects, open, create, go, home }) {
             <div className="poster">
               {p.output ? <img src={media(p)} alt="" /> : <Clapperboard />}
               <em>{p.status}</em>
-              <time>{Math.round(p.output?.duration || p.duration)}s</time>
+              <time>{p.output ? clockLabel(p.output.duration) : "Auto"}</time>
             </div>
             <small>{p.label}</small>
             <strong>{p.topic || p.plan?.angle || "Untitled"}</strong>
@@ -562,7 +731,7 @@ function Home({ projects, open, create, go, home }) {
   );
 }
 function Create({ v, set, projects, update, action, copy, pending }) {
-  const [text, T] = state(""),
+  const [expanded, expand] = state(false),
     [json, J] = state("");
   const field = { v, set };
   const upload = (key, accept) => (
@@ -590,90 +759,215 @@ function Create({ v, set, projects, update, action, copy, pending }) {
       )}
     </label>
   );
+  const guide = guides[v.series];
+  const prompt = research(v);
+  const words = v.research.trim().split(/\s+/).filter(Boolean).length;
+  const links = new Set(
+    (v.research + " " + v.sources).match(/https?:\/\/[^\s)\]]+/g) ?? [],
+  ).size;
+  const imported = Boolean(json.trim());
+  const mismatch = historicalMismatch(v);
+  const needEvidence =
+    [0, 4].includes(v.series) && !words && !v.sources.trim() && !imported;
+  const needFeature = v.series === 2 && (!v.topic.trim() || !v.image);
+  const missing = needFeature
+    ? "Add the feature name and screenshot."
+    : needEvidence
+      ? "Add research notes or a source link for this series."
+      : v.provider !== "Codex" && !imported
+        ? "Paste a storyboard to render it."
+        : "";
   return (
-    <>
-      <h1>Create Reel</h1>
+    <div className="create-page">
+      <div className="title">
+        <div>
+          <small>PRODUCTION DESK</small>
+          <h1>Create Reel</h1>
+        </div>
+        <Button
+          disabled={pending}
+          onClick={action(() => update("projects", { ...v, save: true }))}
+        >
+          <Save /> Save draft
+        </Button>
+      </div>
       <div className="layout">
-        <section>
-          <label>
-            Content series
-            <select
-              value={v.series}
-              onChange={(e) => set({ ...v, series: Number(e.target.value) })}
-            >
-              {series.map((s, i) => (
-                <option key={s} value={i}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid">
+        <div className="brief-stack">
+          <section>
+            <h2>
+              <span>01</span> Story
+            </h2>
+            <div className="grid">
+              <label>
+                Content series
+                <select
+                  value={v.series}
+                  onChange={(e) =>
+                    set({ ...v, series: Number(e.target.value) })
+                  }
+                >
+                  {series.map((name, i) => (
+                    <option key={name} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Field
+                {...field}
+                k="date"
+                type="date"
+                label={v.series === 0 ? "Trading date · IST" : "As of · IST"}
+              />
+            </div>
             <Field
               {...field}
               k="topic"
-              label={v.series === 2 ? "Feature name" : "Topic"}
-              placeholder="Choose automatically"
+              label={v.series === 2 ? "Feature name" : "Topic · optional"}
+              maxLength={240}
+              placeholder={
+                v.series === 0 ? guide.example : "e.g. " + guide.example
+              }
             />
-            <Field {...field} k="date" type="date" label="Market date · IST" />
-          </div>
-          {v.topic &&
-            projects.some(
-              (p) => p.topic.toLowerCase() === v.topic.toLowerCase(),
-            ) && <p>Already covered in the library. Choose a fresh angle.</p>}
-          <div className="flex">
-            <Button
-              onClick={action(async () => T((await api("research", v)).text))}
-            >
-              <FileText /> Research prompt
-            </Button>
-            {["Gemini", "ChatGPT", "Perplexity"].map((x, i) => (
-              <a
-                key={x}
-                target="_blank"
-                rel="noreferrer"
-                href={
-                  [
-                    "https://gemini.google.com",
-                    "https://chatgpt.com",
-                    "https://www.perplexity.ai",
-                  ][i]
-                }
+            <div className="angle">
+              <Lightbulb /> {guide.focus}
+            </div>
+            <Field
+              {...field}
+              k="instructions"
+              label="Reel instructions · optional"
+              area
+              rows={2}
+              maxLength={2000}
+              placeholder="Show Episode 1 on the opening shot. Keep the visuals minimal and explain it in simple Hinglish."
+            />
+            {v.topic &&
+              projects.some(
+                (p) => p.topic?.toLowerCase() === v.topic.toLowerCase(),
+              ) && <p>Already covered in the library. Choose a fresh angle.</p>}
+          </section>
+          <section>
+            <h2>
+              <span>02</span> Research
+            </h2>
+            <div className="prompt-tools">
+              <Button
+                aria-expanded={expanded}
+                onClick={() => expand(!expanded)}
               >
-                {x} ↗
-              </a>
-            ))}
-          </div>
-          {text && (
-            <>
-              <textarea readOnly value={text} />
-              <Button onClick={action(() => copy(text))}>
+                <FileText /> Research prompt <ChevronDown />
+              </Button>
+              <Button
+                disabled={!v.date || pending}
+                onClick={action(() => copy(prompt))}
+              >
                 <Copy /> Copy prompt
               </Button>
-            </>
-          )}
-          <Field
-            {...field}
-            k="research"
-            label="Research notes"
-            area
-            rows={9}
-            placeholder="Paste sources, facts, context and questions here…"
-          />
-          <Field {...field} k="sources" label="Source URLs" area rows={2} />
-          <div className="grid">
-            {upload("image", "image/png,image/jpeg")}
-            {upload("audio", "audio/wav,audio/mpeg")}
-          </div>
-        </section>
-        <section>
-          <h2>Production</h2>
-          <Options {...field} />
-          <details open={v.provider !== "Codex"}>
-            <summary>Claude Pro / manual exchange</summary>
+            </div>
+            {expanded && (
+              <textarea
+                aria-label="Research prompt preview"
+                rows={9}
+                readOnly
+                value={prompt}
+              />
+            )}
+            <div className="assistants">
+              Ask{" "}
+              {["Gemini", "ChatGPT", "Perplexity"].map((x, i) => (
+                <a
+                  key={x}
+                  href={
+                    [
+                      "https://gemini.google.com",
+                      "https://chatgpt.com",
+                      "https://www.perplexity.ai",
+                    ][i]
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {x} <ArrowUpRight />
+                </a>
+              ))}
+            </div>
+            {v.series === 2 && (
+              <p>Attach the same screenshot when asking for research.</p>
+            )}
+            <Field
+              {...field}
+              k="research"
+              label="Research notes"
+              area
+              rows={6}
+              placeholder={
+                v.series === 0
+                  ? "Paste the day’s developments and sources. Studio will prioritise material news and skip routine index recaps."
+                  : "Paste a short brief or a full report. The writer will pick one angle, check the evidence and keep the caveats that matter."
+              }
+            />
+            {words > 0 && (
+              <div className="notes-info" aria-live="polite">
+                {words.toLocaleString("en-IN")} words · {links} unique links
+                {words > 600 && " · Long report received"}
+              </div>
+            )}
+            {mismatch && (
+              <div className="mismatch">
+                <strong>These notes look historical.</strong>
+                <p>
+                  Market Wrap covers {v.date}. For a past event, keep these
+                  notes and change series.
+                </p>
+                <Button onClick={() => set({ ...v, series: 1 })}>
+                  Switch to The Hidden Story <ArrowRight />
+                </Button>
+              </div>
+            )}
+            <Field
+              {...field}
+              k="sources"
+              label="Source URLs"
+              area
+              rows={2}
+              placeholder="One link per line. Links already in the notes are fine."
+            />
+            <details open={v.series === 2 || Boolean(v.audio || v.image)}>
+              <summary>Screenshot &amp; recorded voiceover</summary>
+              <div className="grid">
+                {upload("image", "image/png,image/jpeg")}
+                {upload("audio", "audio/wav,audio/mpeg")}
+              </div>
+              <p>
+                Recordings play at their original pace. Leave 7.3 seconds for
+                the ending within the five-minute maximum.
+              </p>
+            </details>
+          </section>
+        </div>
+        <section className="production">
+          <h2>
+            <span>03</span> Production
+          </h2>
+          <div className="runtime">
+            <div>
+              <Timer />
+              <strong>Automatic length</strong>
+              <b>5 min max</b>
+            </div>
             <p>
-              Copy the brief to your own session. Attach the same screenshot if
-              needed. Paste the returned JSON below.
+              {v.audio
+                ? "Your recording sets the timing."
+                : "The script sets the length. Each shot follows the spoken line."}{" "}
+              The maximum includes the 7.3-second Bull and logo ending.
+            </p>
+          </div>
+          <Options {...field} creating />
+          <details open={v.provider !== "Codex" || imported}>
+            <summary>Import a storyboard</summary>
+            <p>
+              Copy the creative brief into your writing assistant. Include the
+              screenshot if needed, then paste the returned JSON.
             </p>
             <Button
               onClick={action(async () =>
@@ -683,45 +977,221 @@ function Create({ v, set, projects, update, action, copy, pending }) {
               <Copy /> Copy creative brief
             </Button>
             <textarea
+              aria-label="Storyboard JSON"
               placeholder="Paste storyboard JSON"
-              rows={6}
+              rows={5}
               value={json}
               onChange={(e) => J(e.target.value)}
             />
           </details>
-          <p>
-            {v.provider === "Codex"
-              ? "Sends the brief and attached screenshot to your signed-in Codex account. Research may use public web search."
-              : "Rendering uses the imported storyboard."}
+          <p className="generate-note">
+            {missing ||
+              (imported
+                ? "Studio will render your imported storyboard as written."
+                : "Codex will use your notes and any screenshot to write the script. It may check public sources.")}
           </p>
-          <div className="flex">
-            <Button
-              disabled={pending}
-              onClick={action(() => update("projects", { ...v, save: true }))}
-            >
-              Save draft
-            </Button>
-            <Button
-              primary
-              disabled={pending}
-              onClick={action(() =>
-                update("projects", {
-                  ...v,
-                  plan: json ? JSON.parse(json) : undefined,
-                }),
-              )}
-            >
-              <Play /> Generate Reel
-            </Button>
-          </div>
+          <Button
+            primary
+            disabled={pending || Boolean(missing) || !v.date}
+            onClick={action(() =>
+              update("projects", {
+                ...v,
+                plan: imported ? JSON.parse(json) : undefined,
+              }),
+            )}
+          >
+            <Play /> Generate Reel
+          </Button>
         </section>
       </div>
-    </>
+    </div>
   );
 }
+function AccountPanel() {
+  const [user, setUser] = state<any>(),
+    [loading, setLoading] = state(true),
+    [error, setError] = state(""),
+    [url, setUrl] = state("");
+  const pending = user?.pending;
+  async function refresh() {
+    setLoading(true);
+    setError("");
+    try {
+      setUser(await api("account"));
+    } catch (e) {
+      setUser(null);
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  effect(() => {
+    void refresh();
+  }, []);
+  effect(() => {
+    if (!pending) return;
+    let stopped = false,
+      timer;
+    async function poll() {
+      try {
+        const status = await api("account/login");
+        if (stopped) return;
+        if (status.pending) {
+          timer = setTimeout(poll, 1500);
+          return;
+        }
+        setUrl("");
+        await refresh();
+        if (!status.success && !stopped)
+          setError("Sign-in didn’t finish. Please try again.");
+      } catch (e) {
+        if (!stopped) {
+          setError(e.message);
+          timer = setTimeout(poll, 3000);
+        }
+      }
+    }
+    timer = setTimeout(poll, 1500);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [pending]);
+  async function change(action) {
+    if (
+      action === "logout" &&
+      !window.confirm(
+        "Sign out of Codex on this computer? This also affects other tools sharing this login.",
+      )
+    )
+      return;
+    const tab =
+      action === "login" ? window.open("about:blank", "_blank") : null;
+    if (tab) tab.opener = null;
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api("account/" + action, {});
+      if (action === "login") {
+        setUrl(result.authUrl);
+        setUser({ pending: true });
+        if (tab) tab.location.replace(result.authUrl);
+      } else {
+        setUrl("");
+        await refresh();
+      }
+    } catch (e) {
+      tab?.close();
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <div className="account-panel" aria-live="polite">
+      {pending ? (
+        <>
+          <strong>Finish signing in with ChatGPT</strong>
+          <p>
+            Choose your account in the browser. Studio will update
+            automatically.
+          </p>
+          <div className="flex">
+            {url && (
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                Open sign-in page <ArrowUpRight />
+              </a>
+            )}
+            <Button disabled={loading} onClick={() => change("cancel")}>
+              Cancel
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          {user?.connected ? (
+            <>
+              <strong className="flex">
+                <CircleCheck /> {user.email || "ChatGPT connected"}
+              </strong>
+              <p>
+                ChatGPT {user.plan} {user.workspace && " · " + user.workspace} ·{" "}
+                {user.allowed ? "Generation available" : "Generation paused"}
+              </p>
+              {user.windows.map((w, i) => (
+                <div className="quota" key={i}>
+                  <div>
+                    {w.minutes === 10080
+                      ? "Weekly"
+                      : w.minutes && w.minutes % 60 === 0
+                        ? w.minutes / 60 + "h"
+                        : w.minutes
+                          ? w.minutes + " min"
+                          : "Limit " + (i + 1)}{" "}
+                    · <b>{100 - w.used}% left</b>
+                  </div>
+                  {w.reset && (
+                    <small>
+                      Resets{" "}
+                      {new Date(w.reset * 1000).toLocaleString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </small>
+                  )}
+                </div>
+              ))}
+              {!user.allowed && (
+                <p>
+                  {user.windows.some((w) => w.used >= 100)
+                    ? "Wait for your usage limit to reset."
+                    : "Studio couldn’t verify that generation would use only your included allowance."}
+                </p>
+              )}
+            </>
+          ) : (
+            <strong>
+              {loading
+                ? "Checking Codex…"
+                : user
+                  ? "Signed out of ChatGPT"
+                  : "Codex unavailable"}
+            </strong>
+          )}
+          <p>
+            Studio shares the local Codex login. Account changes also affect
+            other tools using this login.
+          </p>
+          <div className="flex">
+            {user && (
+              <Button
+                primary={!user.connected}
+                disabled={loading}
+                onClick={() => change("login")}
+              >
+                {user.connected ? "Switch account" : "Sign in with ChatGPT"}
+              </Button>
+            )}
+            {user?.connected && (
+              <Button disabled={loading} onClick={() => change("logout")}>
+                Sign out
+              </Button>
+            )}
+            <Button disabled={loading} onClick={refresh}>
+              <RotateCcw /> Refresh
+            </Button>
+          </div>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function Settings({ db, action, update }) {
-  const [v, set] = state(voiceForm(db.settings)),
-    [a, A] = state<any>();
+  const [v, set] = state(voiceForm(db.settings));
   return (
     <>
       <h1>Studio settings</h1>
@@ -736,23 +1206,17 @@ function Settings({ db, action, update }) {
         </section>
         <section>
           <h2>AI connection</h2>
-          <Button onClick={action(async () => A(await api("account")))}>
-            Check Codex login
-          </Button>
-          {a && (
-            <p>
-              {a.plan} · {a.allowed ? "Available" : "Paused"} ·{" "}
-              {a.windows.map((w) => w.used + "% used").join(" / ")}
-            </p>
-          )}
+          <AccountPanel />
           <p>
             Claude Pro uses copy and import. No API key required. Local files
             stay in the data folder. Instagram posting is manual.
           </p>
+          <MarketSample compact />
           <h2>Series previews</h2>
           <p>
             Choose Male or Female in production defaults to hear each series.
-            These samples use synthesized speech.
+            These host samples use the conversational pace. Preview individual
+            lines in Scenes to hear your chosen pace and speaker.
           </p>
           {series.map((name, index) => (
             <div key={name}>
@@ -854,6 +1318,9 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                       poster={media(p)}
                       src={media(p, "file")}
                     />
+                    <Button onClick={action(() => playAudibly(video.current))}>
+                      <Volume2 /> Play with sound
+                    </Button>
                     <p>
                       {p.output.width}p · 30 fps · AAC · {p.output.report}
                     </p>
@@ -863,7 +1330,9 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                         onClick={() => {
                           if (video.current) {
                             video.current.currentTime = p.output.outroStart;
-                            video.current.play();
+                            void playAudibly(video.current).catch((e) =>
+                              alert(e.message),
+                            );
                           }
                         }}
                       >
@@ -926,6 +1395,34 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                       <Field label="Hero" v={s} set={set} k="hero" />
                     </div>
                     <Field
+                      v={s}
+                      set={set}
+                      k="badge"
+                      label="On-screen label · optional"
+                      placeholder="Episode 1"
+                      maxLength={20}
+                    />
+                    {s.kind === "dial" && v.characters !== "Off" && (
+                      <Field
+                        v={{ ...s, character: s.character ?? "Auto" }}
+                        set={set}
+                        label="Character in this scene"
+                        k="character"
+                        options={["Auto", "Show", "Hide"]}
+                      />
+                    )}
+                    {dialogue(v) && (
+                      <Field
+                        v={{ ...s, speaker: s.speaker ?? "Auto" }}
+                        set={set}
+                        label={
+                          "Speaker · " + (guestLine(v, s) ? "Guest" : "Host")
+                        }
+                        k="speaker"
+                        options={["Auto", "Host", "Guest"]}
+                      />
+                    )}
+                    <Field
                       label="Narration · Devanagari"
                       v={s}
                       set={set}
@@ -939,6 +1436,8 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           v.voice,
                           v.dictionary,
                           v.pace,
+                          v.format,
+                          s.speaker,
                           s.speech,
                           s.caption,
                           s.title,
@@ -976,13 +1475,15 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           "candles",
                         ]}
                       />
-                      <Field
-                        label="Seconds · uploaded audio weight"
-                        type="number"
-                        v={s}
-                        set={set}
-                        k="seconds"
-                      />
+                      {v.audio && (
+                        <Field
+                          label="Relative shot length"
+                          type="number"
+                          v={s}
+                          set={set}
+                          k="seconds"
+                        />
+                      )}
                     </div>
                     {s.points.map((point, j) => (
                       <div className="flex" key={j}>
@@ -1181,10 +1682,11 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                       label="Instagram caption"
                       rows={5}
                     />
-                    {!p.audio && (
+                    {(!p.audio || p.output?.logoStart != null) && (
                       <p>
-                        Copy caption includes “{disclosure}” Keep this line with
-                        the post.
+                        Copy caption includes “
+                        {p.audio ? outroDisclosure : disclosure}” Keep this line
+                        with the post.
                       </p>
                     )}
                     <Button onClick={act("caption", { caption: plan.caption })}>

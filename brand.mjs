@@ -17,8 +17,9 @@ for (const [name, weight] of [
     throw Error("Missing DM Sans " + weight);
 }
 export const blue = "#2563EB",
-  green = "#22C55E",
-  outroFrames = 81;
+  green = "#22C55E";
+import {outroFrames} from "./runtime.mjs";
+export {outroFrames};
 export const light = {
   bg: "#F9F7EF",
   ink: "#080D19",

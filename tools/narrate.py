@@ -1,6 +1,8 @@
 """Offline speech-only engines. Inputs are validated by the local server."""
 import json
 import os
+import re
+import zlib
 import sys
 import unicodedata
 from pathlib import Path
@@ -98,12 +100,30 @@ def trim(wave, rate):
 
 if __name__ == "__main__":
     data = json.load(sys.stdin.buffer)
-    voice = data["voice"]
-    if voice not in ("inaya", "M1", "M2", "M3", "M4", "M5", "F1", "F2", "F3", "F5"):
-        raise ValueError("Unknown voice")
-    engine = Inaya() if voice == "inaya" else Supertonic(voice, data["speed"])
-    for text, take, output in data["lines"]:
-        wave = trim(engine.generate(text, take), engine.rate)
+    current = engine = None
+    for text, take, output, voice, speed in data["lines"]:
+        if voice not in ("inaya", "M1", "M2", "M3", "M4", "M5", "F1", "F2", "F3", "F5"):
+            raise ValueError("Unknown voice")
+        if current != voice:
+            engine = None
+            engine = Inaya() if voice == "inaya" else Supertonic(voice, speed)
+            current = voice
+        # Preserve connected speech. Separate a question from its own answer
+        # so it gets a rising contour and a brief listening beat.
+        parts = re.split(r"(?<=\?)\s+", text, maxsplit=1)
+        if any(len(part.split()) < 3 for part in parts):
+            parts = [text]
+        pieces = []
+        for index, part in enumerate(parts):
+            if index:
+                pieces.append(np.zeros(round(engine.rate * .17), np.float32))
+            if voice != "inaya":
+                # Ease off on amounts and let short reactions move faster.
+                measured = re.search(r"रुपये|हज़?ार|करोड़|परसेंट|प्रतिशत|लाख", part)
+                engine.speed = speed * (.96 if measured else 1.035 if len(part.split()) < 6 else 1)
+            seed = zlib.crc32(part.encode()) + take
+            pieces.append(trim(engine.generate(part, seed), engine.rate))
+        wave = np.concatenate(pieces)
         sf.write(output + ".tmp.wav", wave, engine.rate)
         os.replace(output + ".tmp.wav", output)
         print(len(wave) / engine.rate, flush=True)

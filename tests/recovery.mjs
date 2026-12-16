@@ -87,7 +87,7 @@ try {
       .split(/\r?\n/);
   const before = clips(p.output);
   const total = p.plan.scenes.length;
-  assert.equal(before.length, total + 1);
+  assert.equal(before.length, total + 2);
   const oldMovie = p.output.file;
   p.plan.scenes[2].title = "A changed shot";
   await call(path, { ...p, action: "render" });
@@ -95,10 +95,11 @@ try {
   const after = clips(p.output);
   assert.equal(after.length, before.length);
   assert.notEqual(p.output.file, oldMovie);
-  assert(Math.abs(p.output.duration - p.output.outroStart - 2.7) < 0.001);
+  assert(Math.abs(p.output.duration - p.output.logoStart - 2.7) < 0.001);
+  assert(Math.abs(p.output.logoStart - p.output.outroStart - 4.6) < 0.001);
   assert.deepEqual(
     after.flatMap((name, i) => (name === before[i] ? [] : [i])),
-    [2, total],
+    [2, total + 1],
   );
   console.log("Manual JSON, resume, scene reuse and refreshed outro passed");
 } finally {

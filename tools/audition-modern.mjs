@@ -9,7 +9,7 @@ for (const [series, { sample }] of delivery.entries())
     const file = "data/" + voice + "-" + series + ".wav";
     const [source] = await record(
       p,
-      [{ speech: sample }],
+      [{ speech: sample, speaker: "Host" }],
       AbortSignal.timeout(180000),
     );
     if (

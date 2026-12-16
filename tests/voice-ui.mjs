@@ -49,7 +49,7 @@ try {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   for (const gender of ["Male", "Female"]) {
     await narrator.selectOption(gender);
-    const players = page.locator("audio");
+    const players = page.locator(".audition audio");
     assert.equal(await players.count(), 5);
     await players.evaluateAll((els) =>
       Promise.all(

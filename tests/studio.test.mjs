@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { series, weights, defaults } from "../series.mjs";
 import { validate, blockers, research, brief } from "../creative.mjs";
-import { lengths } from "../render.mjs";
+import { timing } from "../voice.mjs";
+import { endingFrames, storySeconds, StoryTooLong } from "../runtime.mjs";
 import { pilots } from "../pilots.mjs";
 import { stage } from "../motion.mjs";
 import fs from "node:fs";
@@ -23,13 +24,27 @@ test("All pilots parse, invalid evidence and fake screenshots fail", () => {
     brief.parse({ ...defaults, ...pilots[2], image: "../secret.png" }),
   );
 });
-test("30fps timing and failure on mismatched audio", () => {
-  for (let n of [30, 45, 60, 90])
-    assert.equal(
-      lengths([n * 0.33, n * 0.33, n * 0.34], n).reduce((a, b) => a + b),
-      n * 30,
+test("Speech sets the actual runtime, even for saved briefs with legacy targets", () => {
+  const scenes = [{ speech: "एक" }, { speech: "दो" }];
+  for (const seconds of [6, 33, 72, 91, 137, 285]) {
+    const a = timing({ ...defaults, duration: 30 }, scenes, [
+      seconds / 2,
+      seconds / 2,
+    ]);
+    assert(a.duration > seconds && a.duration < seconds + 1);
+    assert.deepEqual(
+      a,
+      timing({ ...defaults, duration: 90 }, scenes, [seconds / 2, seconds / 2]),
     );
-  assert.throws(() => lengths([1], 60));
+  }
+  const uploaded = { ...defaults, audio: "voice.wav" };
+  const result = timing(uploaded, scenes, [100, storySeconds - 100]);
+  assert.equal(result.counts.reduce((a, b) => a + b) + endingFrames, 300 * 30);
+  assert.throws(
+    () => timing(uploaded, scenes, [100, storySeconds - 100 + 0.01]),
+    StoryTooLong,
+  );
+  assert.throws(() => timing(defaults, scenes, [150, 150]), StoryTooLong);
 });
 test("Unverified claims always block approval even with a perfect score", () => {
   let p = {

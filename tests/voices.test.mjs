@@ -57,7 +57,7 @@ test("Cut lengths preserve full spoken lines and add time for a question", () =>
   assert.equal(a.rate, speakingRate({ ...p, pace: "Brisk" }));
   assert(speakingRate({ ...p, voice: "M4", pace: "Relaxed" }) < 1);
   const b = timing(p, scenes, Array(6).fill(4.7 * a.rate));
-  assert.equal(b.duration, 30);
+  assert(b.duration < 30 && b.duration > 28.2);
   assert.equal(a.rate, b.rate);
 });
 test("Recorded speech keeps its native timing", () => {

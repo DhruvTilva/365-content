@@ -8,7 +8,7 @@ All three engines run on CPU. They produce speech only. No cloud voice account, 
 
 | Series | Female | Male | Direction |
 |---|---|---|---|
-| Market in 60 Seconds | F2 | M1 | Direct, room for numbers |
+| Market Wrap | F2 | M1 | Direct, room for numbers |
 | The Hidden Story | F3 | M5 | Warm, reflective |
 | Terminal365 Hacks | F5 | M4 | Patient walkthrough |
 | Market Mysteries | Inaya | M3 | Playful question and reveal |

@@ -1,5 +1,5 @@
 export const series = [
-  "Market in 60 Seconds",
+  "Market Wrap",
   "The Hidden Story",
   "Terminal365 Hacks",
   "Market Mysteries",
@@ -12,7 +12,7 @@ export const delivery = [
     Female: ["F2", 1.0],
     Male: ["M1", 1.04],
     pause: 0.13,
-    tone: "Clear and direct. Lead with the move, then give the numbers room.",
+    tone: "Lead with the news. Pause between stories and explain the impact in plain language.",
     sample: "बाज़ार बंद होने तक क्या बदला? चलो, पहले निफ़्टी को देखते हैं।",
   },
   {
@@ -54,10 +54,16 @@ export function profile(p) {
   return genders.includes(p.voice) ? d[p.voice] : [p.voice, 1.07];
 }
 export const disclosure = "Narration is AI-generated.";
+export const outroDisclosure = "The Bull’s closing voice is AI-generated.";
 export function postCaption(p, text) {
-  return p.audio || text.includes(disclosure)
+  const credit = p.audio
+    ? p.output?.logoStart != null
+      ? outroDisclosure
+      : null
+    : disclosure;
+  return !credit || text.includes(credit)
     ? text
-    : text.trimEnd() + "\n\n" + disclosure;
+    : text.trimEnd() + "\n\n" + credit;
 }
 export const rates = { Relaxed: 0.95, Conversational: 1, Brisk: 1.06 };
 export const voices = [
@@ -69,9 +75,10 @@ export const voices = [
   "hm_psi",
 ];
 export const defaults = {
-  duration: 60,
   provider: "Codex",
   style: "Auto",
+  format: "Auto",
+  characters: "Auto",
   voice: "Female",
   pace: "Conversational",
   color: "#2563EB",
@@ -88,3 +95,28 @@ export const weights = {
   Clarity: 5,
   Brand: 5,
 };
+
+export const formats = ["Auto", "Dialogue", "Narrator"];
+export const dialogue = (p) =>
+  !p.audio &&
+  genders.includes(p.voice) &&
+  (p.format === "Dialogue" ||
+    ((p.format ?? "Auto") === "Auto" && p.series === 3));
+export const guestLine = (p, s) =>
+  dialogue(p) &&
+  (s.speaker === "Guest" ||
+    ((!s.speaker || s.speaker === "Auto") && /[?？]$/.test(s.speech.trim())));
+
+// The visual cast is independent from the number of voices.
+export const casts = ["Auto", "Off", "Bull & Bear"];
+export function showCast(p, s, i) {
+  if (s.kind !== "dial" || p.characters === "Off" || s.character === "Hide")
+    return false;
+  if (s.character === "Show" || p.characters === "Bull & Bear") return true;
+  return (
+    dialogue(p) &&
+    (i === 0 ||
+      i === p.plan.scenes.length - 1 ||
+      /[?？!]$/.test(s.speech.trim()))
+  );
+}

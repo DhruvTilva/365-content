@@ -1,5 +1,11 @@
 import { captionCues } from "./captions.mjs";
-import { disclosure } from "./series.mjs";
+import {
+  bullSignoff,
+  signoffVoice,
+  signoffCues,
+  signoffFrames,
+} from "./signoff.mjs";
+import { disclosure, outroDisclosure } from "./series.mjs";
 import { closing, outroFrames, chime } from "./brand.mjs";
 import { record, timing } from "./voice.mjs";
 import fs from "node:fs";
@@ -7,6 +13,8 @@ import { createHash } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import probe from "@ffprobe-installer/ffprobe";
+import { mouthTrack } from "./presenters.mjs";
+import { showCast } from "./series.mjs";
 import { stage } from "./motion.mjs";
 export const python =
   process.platform === "win32"
@@ -18,7 +26,10 @@ export const ff = execFileSync(
   { encoding: "utf8" },
 ).trim();
 const motionVersion =
-  fs.readFileSync("motion.mjs", "utf8") + fs.readFileSync("brand.mjs", "utf8");
+  fs.readFileSync("presenters.mjs", "utf8") +
+  fs.readFileSync("series.mjs", "utf8") +
+  fs.readFileSync("motion.mjs", "utf8") +
+  fs.readFileSync("brand.mjs", "utf8");
 const hash = (x) =>
   createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 22);
 export const inspect = (file) =>
@@ -37,26 +48,6 @@ export const inspect = (file) =>
   );
 const stamp = (t) =>
   new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
-export function lengths(seconds, total) {
-  let frames = 0,
-    sum = seconds.reduce((x, y) => x + y, 0),
-    elapsed = 0;
-  if (sum > total * 1.2 || sum < total * 0.62)
-    throw Error(
-      "Narration lasts " +
-        sum.toFixed(1) +
-        "s. Edit script to fit " +
-        total +
-        "s before rendering.",
-    );
-  return seconds.map((s) => {
-    elapsed += s;
-    let end = Math.round((elapsed / sum) * total * 30),
-      n = end - frames;
-    frames = end;
-    return n;
-  });
-}
 export async function render(p, progress, signal) {
   const dir = "data/" + p.id + "/";
   fs.mkdirSync(dir, { recursive: true });
@@ -102,7 +93,8 @@ export async function render(p, progress, signal) {
     files = [],
     times = [],
     subs = [];
-  const totalFrames = counts.reduce((x, y) => x + y, 0) + outroFrames,
+  const totalFrames =
+      counts.reduce((x, y) => x + y, 0) + signoffFrames + outroFrames,
     duration = totalFrames / 30;
   let frame = 0;
   async function encode(key, count, getFrame, label) {
@@ -185,11 +177,20 @@ export async function render(p, progress, signal) {
       );
     }
     const shot = await stage(p, s, i, w);
+    const mouth =
+      showCast(p, s, i) && audio[i]
+        ? mouthTrack(audio[i].file, (secs[i] * 30) / rate)
+        : null;
     const key = hash([
       motionVersion,
+      showCast(p, s, i),
+      p.format,
+      p.voice,
+      mouth,
+      mouth && audio[i].file,
       p.series,
       cues,
-      { ...s, speech: undefined, take: undefined },
+      s,
       i,
       w,
       N,
@@ -210,12 +211,40 @@ export async function render(p, progress, signal) {
       count,
       (j) => {
         const cue = cues.findLast((c) => c.frame <= j);
-        return shot(j / count, cue.text, false, j - cue.frame);
+        return shot(
+          j / count,
+          cue.text,
+          false,
+          j - cue.frame,
+          j / 30,
+          mouth?.[j] ?? 0,
+        );
       },
       "Rendering shot " + (i + 1),
     );
     frame += count;
   }
+  const signature = hash([
+    motionVersion,
+    w,
+    fs.readFileSync("signoff.mjs", "utf8"),
+    createHash("sha256").update(fs.readFileSync(signoffVoice)).digest("hex"),
+  ]);
+  await encode(signature, signoffFrames, bullSignoff(w), "Bull sign-off");
+  files.push(signature + ".mp4");
+  for (const [index, [start, text]] of signoffCues.entries()) {
+    const end = signoffCues[index + 1]?.[0] ?? signoffFrames;
+    subs.push(
+      [
+        subs.length + 1,
+        stamp((frame + start) / 30) + " --> " + stamp((frame + end) / 30),
+        text,
+        "",
+      ].join("\n"),
+    );
+  }
+  const storyFrames = frame;
+  frame += signoffFrames;
   progress("Terminal365 outro", frame, totalFrames);
   const panels = [];
   for (let j = 0; j < 6; j++) {
@@ -279,15 +308,21 @@ export async function render(p, progress, signal) {
     );
   const tone = dir + ending + ".wav";
   chime(tone);
-  args.push("-i", tone);
+  args.push("-i", signoffVoice, "-i", tone);
+  const signatureInput = p.audio ? 2 : N + 1;
   const voiceBus = p.music ? "[mix]" : "[voice]";
   filters.push(
     voiceBus +
       "aresample=48000,apad,atrim=end_sample=" +
-      frame * 1600 +
+      storyFrames * 1600 +
       ",asetpts=PTS-STARTPTS[story]",
-    "[" + (p.audio ? 2 : N + 1) + ":a]aresample=48000[signoff]",
-    "[story][signoff]concat=n=2:v=0:a=1[finished]",
+    "[" +
+      signatureInput +
+      ":a]loudnorm=I=-16:TP=-2:LRA=9,aresample=48000,apad,atrim=end_sample=" +
+      signoffFrames * 1600 +
+      ",asetpts=PTS-STARTPTS[bull]",
+    "[" + (signatureInput + 1) + ":a]aresample=48000[signoff]",
+    "[story][bull][signoff]concat=n=3:v=0:a=1[finished]",
   );
   await enc([
     ...args,
@@ -309,7 +344,8 @@ export async function render(p, progress, signal) {
     "128k",
     "-t",
     String(duration),
-    ...(p.audio ? [] : ["-metadata", "comment=" + disclosure]),
+    "-metadata",
+    "comment=" + (p.audio ? outroDisclosure : disclosure),
     "-movflags",
     "+faststart",
     dir + out + ".tmp.mp4",
@@ -352,7 +388,8 @@ export async function render(p, progress, signal) {
     cover: files[0].replace(".mp4", ".png"),
     subs: out + ".srt",
     times,
-    outroStart: frame / 30,
+    outroStart: storyFrames / 30,
+    logoStart: frame / 30,
     duration,
     rate,
     width: w,

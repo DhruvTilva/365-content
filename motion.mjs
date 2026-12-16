@@ -1,3 +1,5 @@
+import { presenters, exchange } from "./presenters.mjs";
+import { showCast, guestLine, dialogue } from "./series.mjs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { blue, dark, light, backdrop, wordmark } from "./brand.mjs";
 const clamp = (x) => Math.max(0, Math.min(1, x)),
@@ -10,12 +12,14 @@ export async function stage(p, s, i, w) {
   const bright =
     p.style === "Paper" ||
     (p.style === "Auto" && [1, 3].includes(p.series) && i % 2 === 1);
-  const theme = bright ? light : dark,
+  const theme = bright && !showCast(p, s, i) ? light : dark,
     { bg, ink, mid, link } = theme;
   const accent =
     !p.color || p.color.toLowerCase() === "#65edc4" ? blue : p.color;
   const red = bright ? "#B92326" : "#FF736A";
-  const plate = backdrop(w, bright);
+  const cast = showCast(p, s, i);
+  const bear = dialogue(p) ? guestLine(p, s) : /[?？]$/.test(s.speech.trim());
+  const plate = cast ? exchange(w, bear) : backdrop(w, bright);
   const box = (x, y, a, b, col) => {
     c.fillStyle = col;
     c.fillRect(x, y, a, b);
@@ -70,15 +74,43 @@ export async function stage(p, s, i, w) {
     lo = Math.min(0, ...D.map((d) => d.value)),
     hi = Math.max(0, ...D.map((d) => d.value)),
     span = hi - lo || 1;
-  return (t, caption = s.caption, cover = false, cueAge = 12) => {
+  return (
+    t,
+    caption = s.caption,
+    cover = false,
+    cueAge = 12,
+    seconds = t * s.seconds,
+    open = 0,
+  ) => {
     c.save();
     c.scale(w / 1080, w / 1080);
-    c.drawImage(plate, 0, 0, 1080, 1920);
+    if (cast)
+      c.drawImage(
+        plate,
+        -100 + (bear ? 1 : -1) * 80 * (t - 0.5),
+        0,
+        1280,
+        1920,
+      );
+    else c.drawImage(plate, 0, 0, 1080, 1920);
     const a = ease(t * 4),
       b = ease((t - 0.045) * 2.7),
       pulse = Math.sin(t * 5),
       cx = 494;
     wordmark(c, 84, 230, 44, theme, 0.5 + 0.5 * pulse);
+    if (s.badge?.trim()) {
+      c.save();
+      c.font = "34px Brand";
+      const width = Math.min(460, Math.ceil(c.measureText(s.badge).width) + 52);
+      c.fillStyle = theme === light ? "#dbeafe" : "#172b52";
+      c.beginPath();
+      c.roundRect(920 - width, 181, width, 64, 32);
+      c.fill();
+      c.fillStyle = theme === light ? "#153c94" : "#b9d6ff";
+      c.textAlign = "center";
+      c.fillText(s.badge, 920 - width / 2, 225, width - 48);
+      c.restore();
+    }
     let size = i === 0 ? 124 : 108,
       words = wrap(s.title, size, 840);
     while (words.length > 2 && size > 46) {
@@ -112,7 +144,21 @@ export async function stage(p, s, i, w) {
     let zoom = 0.918 + 0.06 * b + 0.044 * t;
     c.scale(zoom, zoom);
     c.translate(-cx, -965);
-    if (i === 0 && s.kind === "dial" && p.series === 1) {
+    if (cast) {
+      presenters(c, {
+        guest: bear,
+        index: i,
+        finale: i === p.plan.scenes.length - 1,
+        cover,
+        question: /[?？]$/.test(s.speech.trim()),
+        t,
+        seconds,
+        open,
+        hero: s.hero,
+        type,
+        accent,
+      });
+    } else if (i === 0 && s.kind === "dial" && p.series === 1) {
       c.save();
       c.translate(cx, 963);
       c.rotate(-0.055 + 0.06 * t);
@@ -286,6 +332,98 @@ export async function stage(p, s, i, w) {
           "center",
         );
       });
+    } else if (
+      s.kind === "split" &&
+      p.series === 3 &&
+      s.hero.includes("₹") &&
+      n === 2 &&
+      D.every(
+        (d) => Number.isInteger(d.value) && d.value > 0 && d.value < 1000000,
+      ) &&
+      s.hero.replace(/\s/g, "") ===
+        "₹" +
+          (D[0].value + D[1].value) +
+          "→₹" +
+          D[0].value +
+          "+₹" +
+          D[1].value &&
+      /split/i.test(s.title)
+    ) {
+      // A single face separates into two. Use only the supplied amounts.
+      const split = ease((t - 0.245) * 2.55);
+      const spin = Math.abs(Math.cos(Math.PI * split));
+      for (const j of [-1, 1]) {
+        if (j === 1 && split === 0) continue;
+        c.save();
+        c.translate(
+          cx + j * 213 * split,
+          944 -
+            Math.sin(Math.PI * split) * 105 +
+            42 * Math.sin(3 * Math.PI * split) * (1 - split),
+        );
+        c.rotate(j * (0.14 * split + 0.06 * Math.sin(6 * t)));
+        c.scale((1 - 0.28 * split) * (0.1 + 0.9 * spin), 1 - 0.28 * split);
+        for (let y = 20; y > 0; y -= 2)
+          dot(0, y, 260, y % 4 ? "#a95919" : "#874316");
+        const foil = c.createLinearGradient(-200, -240, 180, 260);
+        for (const [v, col] of [
+          [0, "#fff6aa"],
+          [0.27, "#ffc442"],
+          [0.45, "#fff2ad"],
+          [0.79, "#eda026"],
+          [1, "#ffd878"],
+        ])
+          foil.addColorStop(v, col);
+        dot(0, 0, 260, foil);
+        dot(0, 0, 242, "#984409");
+        dot(0, 0, 235, foil);
+        for (let k = 0; k < 64; k++) {
+          const angle = (k * Math.PI) / 32;
+          dot(217 * Math.cos(angle), 217 * Math.sin(angle), 5, "#ab5c13");
+        }
+        const value =
+          split < 0.5 ? D[0].value + D[1].value : D[j === -1 ? 0 : 1].value;
+        type("₹" + value, 0, 50, 142, "#532911", 385, "Display", "center");
+        c.restore();
+      }
+      type(s.hero, cx, 1300, 70, ink, 825, "Display", "center");
+    } else if (
+      s.kind === "bars" &&
+      n === 2 &&
+      /^shares$/i.test(s.hero) &&
+      D.every((d) => Number.isInteger(d.value) && d.value > 0 && d.value <= 25)
+    ) {
+      D.forEach(({ value, label }, j) => {
+        const x = 287 + j * 428;
+        type(label, x, 728, 42, mid, 366, "Brand", "center");
+        type(
+          String(value),
+          x,
+          859,
+          132,
+          j ? "#24b88e" : link,
+          367,
+          "Display",
+          "center",
+        );
+        for (let k = 0; k < value; k++) {
+          const reveal = ease((t - j * 0.21 - k * 0.016) * 6);
+          if (reveal === 0) continue;
+          c.save();
+          c.translate(
+            x + ((k % 5) - 2) * 73,
+            1226 - 72 * Math.floor(k / 5) - 260 * (1 - reveal) ** 2,
+          );
+          c.scale(reveal, reveal);
+          dot(0, 4, 30, "#985319");
+          dot(0, 0, 30, "#ffcd59");
+          dot(0, 0, 24, "#bf711a");
+          dot(0, 0, 22, "#ffdb78");
+          type("₹", 0, 10, 29, "#723d0e", 40, "Brand", "center");
+          c.restore();
+        }
+      });
+      type(s.hero, cx, 1343, 52, ink, 800, "Display", "center");
     } else if (s.kind === "bars" && n) {
       type(s.hero, 82, 736, 104, accent, 830, "Display");
       const width = 820 / n,

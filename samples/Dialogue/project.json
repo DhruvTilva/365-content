@@ -1,0 +1,226 @@
+{
+  "duration": 30,
+  "provider": "Codex",
+  "style": "Midnight",
+  "format": "Dialogue",
+  "characters": "Bull & Bear",
+  "voice": "Male",
+  "pace": "Conversational",
+  "color": "#2563EB",
+  "music": false,
+  "draft": false,
+  "dictionary": {},
+  "series": 3,
+  "date": "2026-12-15",
+  "topic": "Bull & Bear · Stock split",
+  "research": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+  "sources": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+  "plan": {
+    "hooks": [
+      "Shares double!",
+      "Pehle ka hisaab",
+      "Total kitna?"
+    ],
+    "angle": "Double shares, double paisa?",
+    "caption": "Double shares, double paisa? · Illustrative example. Save this explainer. #Terminal365 #MarketBasics",
+    "claims": [
+      {
+        "text": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+        "type": "fact",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split",
+        "event": "Illustration",
+        "published": "Undated",
+        "evidence": "Investor.gov stock split definition. Hypothetical INR example: 10 × 100 = 20 × 50.",
+        "limits": "Historical or illustrative. Check publication date, rights and original source before sharing."
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Aadha paisa gaya?",
+        "hero": "₹100 → ₹50",
+        "caption": "Kal 100 rupaye ka tha. Aaj 50?",
+        "speaker": "Guest",
+        "speech": "अरे, कल तो ये शेयर सौ रुपये का था। आज पचास?",
+        "direction": "Reveal ₹100 → ₹50 with the spoken example.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Ek baar gino",
+        "hero": "Kal kitne?",
+        "caption": "Ruko. Kal kitne shares the?",
+        "speaker": "Host",
+        "speech": "रुको, पहले ये बताओ। कल तुम्हारे पास कितने शेयर थे?",
+        "direction": "Reveal Kal kitne? with the spoken example.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Kal ka hisaab",
+        "hero": "10 × ₹100",
+        "caption": "10 shares, 100 rupaye ke. Total 1,000.",
+        "speaker": "Guest",
+        "speech": "दस थे। सौ रुपये के दस शेयर, यानी पूरे हज़ार रुपये।",
+        "direction": "Reveal 10 × ₹100 with the spoken example.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Stock split",
+        "hero": "₹100 → ₹50 + ₹50",
+        "caption": "Ek ke badle do shares. Stock split.",
+        "speaker": "Host",
+        "speech": "अब मान लो, एक शेयर दो में बँट गया। इसे कहते हैं स्टॉक स्प्लिट।",
+        "direction": "Reveal ₹100 → ₹50 + ₹50 with the spoken example.",
+        "seconds": 5,
+        "kind": "split",
+        "points": [
+          {
+            "label": "PART A",
+            "value": 50
+          },
+          {
+            "label": "PART B",
+            "value": 50
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Shares kitne?",
+        "hero": "Shares",
+        "caption": "Achha, ab 20 shares hain?",
+        "speaker": "Guest",
+        "speech": "अच्छा, तो अब मेरे पास बीस शेयर हैं?",
+        "direction": "Reveal Shares with the spoken example.",
+        "seconds": 5,
+        "kind": "bars",
+        "points": [
+          {
+            "label": "BEFORE",
+            "value": 10
+          },
+          {
+            "label": "AFTER",
+            "value": 20
+          }
+        ],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Ab ka hisaab",
+        "hero": "20 × ₹50",
+        "caption": "20 ko 50 se guna karo. Kitne hue?",
+        "speaker": "Host",
+        "speech": "हाँ। बीस को पचास से गुणा करो। कितने हुए?",
+        "direction": "Reveal 20 × ₹50 with the spoken example.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Total wahi hai",
+        "hero": "₹1,000",
+        "caption": "Arre, wahi 1,000 rupaye!",
+        "speaker": "Guest",
+        "speech": "अरे, वही हज़ार रुपये!",
+        "direction": "Reveal ₹1,000 with the spoken example.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "title": "Aur uske baad?",
+        "hero": "Market price",
+        "caption": "Split se paise aadhe nahi hue. Baad mein bhaav badal sakta hai.",
+        "speaker": "Host",
+        "speech": "हाँ, स्प्लिट से तुम्हारे पैसे आधे नहीं हुए। बाद में शेयर का भाव बदल सकता है।",
+        "direction": "Reveal Market price with the spoken example.",
+        "seconds": 5,
+        "kind": "dial",
+        "points": [],
+        "focus": [
+          0.5,
+          0.5
+        ]
+      }
+    ]
+  },
+  "id": "dialogue-demo",
+  "label": "Market Mysteries",
+  "output": {
+    "file": "de4716eb40db0d57c7d776.mp4",
+    "cover": "bc26bf47c4ca56f0600dbe.png",
+    "subs": "de4716eb40db0d57c7d776.srt",
+    "times": [
+      {
+        "start": 0,
+        "end": 3.3333333333333335
+      },
+      {
+        "start": 3.3333333333333335,
+        "end": 6.7
+      },
+      {
+        "start": 6.7,
+        "end": 10.533333333333333
+      },
+      {
+        "start": 10.533333333333333,
+        "end": 14.233333333333333
+      },
+      {
+        "start": 14.233333333333333,
+        "end": 16.7
+      },
+      {
+        "start": 16.7,
+        "end": 19.7
+      },
+      {
+        "start": 19.7,
+        "end": 21.333333333333332
+      },
+      {
+        "start": 21.333333333333332,
+        "end": 26.666666666666668
+      }
+    ],
+    "outroStart": 26.666666666666668,
+    "logoStart": 31.266666666666666,
+    "duration": 33.96666666666667,
+    "rate": 1,
+    "width": 1080,
+    "report": "mean_volume: -19.6 dB",
+    "bytes": 12501645
+  }
+}

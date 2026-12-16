@@ -1,8 +1,17 @@
+import { storySeconds, StoryTooLong } from "./runtime.mjs";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { rates, modern, delivery, profile, genders } from "./series.mjs";
+import {
+  rates,
+  modern,
+  delivery,
+  profile,
+  genders,
+  guestLine,
+  dialogue,
+} from "./series.mjs";
 
 const cache = "data/voice-cache";
 const version = createHash("sha256")
@@ -34,7 +43,15 @@ export function pronunciation(speech, dictionary = {}) {
   return text;
 }
 export function lineFor(p, s) {
-  const [voice, speed] = profile(p),
+  const [voice, base] = guestLine(p, s)
+      ? p.voice === "Male"
+        ? ["inaya", 1]
+        : ["M4", 1.01]
+      : profile(p),
+    speed =
+      genders.includes(p.voice) && !dialogue(p) && voice !== "inaya"
+        ? base * (rates[p.pace] ?? 1)
+        : base,
     text = pronunciation(
       s.speech,
       voice === "inaya"
@@ -45,7 +62,7 @@ export function lineFor(p, s) {
   const key = createHash("sha256")
     .update(JSON.stringify([text, voice, take, speed, version]))
     .digest("hex");
-  return { text, voice, take, file: cache + "/" + key + ".wav" };
+  return { text, voice, speed, take, file: cache + "/" + key + ".wav" };
 }
 export async function record(p, scenes, signal, progress = () => {}) {
   fs.mkdirSync(cache, { recursive: true });
@@ -58,10 +75,14 @@ export async function record(p, scenes, signal, progress = () => {}) {
   let complete = audio.length - missing.length;
   progress("Narration", complete, audio.length);
   if (!missing.length) return audio;
-  const [voice, speed] = profile(p);
+  const [voice] = profile(p);
   const next = modern.includes(voice);
   const input = next
-    ? { voice, speed, lines: missing.map((a) => [a.text, a.take, a.file]) }
+    ? {
+        lines: missing
+          .sort((a, b) => a.voice.localeCompare(b.voice))
+          .map((a) => [a.text, a.take, a.file, a.voice, a.speed]),
+      }
     : missing.map((a) => [a.text, a.voice, a.file + ".tmp.wav"]);
   signal.throwIfAborted();
   const child = spawn(
@@ -108,8 +129,10 @@ export const speakingRate = (p) =>
     ? 1
     : genders.includes(p.voice)
       ? profile(p)[0] === "inaya"
-        ? 0.95
-        : 1
+        ? 0.95 * (rates[p.pace] ?? 1)
+        : dialogue(p)
+          ? (rates[p.pace] ?? 1)
+          : 1
       : (rates[p.pace] ?? 1) *
         (p.voice === "inaya" ? 0.94 : p.voice === "M4" ? 0.925 : 1);
 export function timing(p, scenes, seconds) {
@@ -122,23 +145,13 @@ export function timing(p, scenes, seconds) {
       : i === scenes.length - 1
         ? 0.38
         : /[?？]$/.test(s.speech.trim())
-          ? beat + 0.14
+          ? beat + (guestLine(p, s) ? 0.04 : 0.14)
           : /[,،…]$/.test(s.speech.trim())
             ? 0.055
             : beat,
   );
   const sum = (a) => a.reduce((v, n) => v + n, 0);
-  const delta = (p.duration - sum(spoken) - sum(pause)) / scenes.length;
-  const adjust = !p.audio && delta >= -0.045 && delta <= 0.16 ? delta : 0;
-  const counts = spoken.map((s, i) =>
-    Math.ceil(30 * (s + pause[i] + adjust) - 1e-7),
-  );
-  const frameTarget = 30 * p.duration;
-  if (!p.audio && adjust === delta) {
-    for (let i = 0; sum(counts) > frameTarget && i < counts.length; i++) {
-      if (counts[i] - 1 >= Math.ceil(30 * spoken[i])) counts[i]--;
-    }
-  }
+  const counts = spoken.map((s, i) => Math.ceil(30 * (s + pause[i]) - 1e-7));
   if (p.audio) {
     let prev = 0,
       elapsed = 0;
@@ -150,17 +163,10 @@ export function timing(p, scenes, seconds) {
     }
   }
   const duration = sum(counts) / 30;
-  if (
-    duration < p.duration * 0.6 ||
-    duration > p.duration * 1.4 ||
-    counts.some((n) => n < 1)
-  )
+  if (!Number.isFinite(duration) || counts.some((n) => n < 1))
     throw Error(
-      "The read lasts " +
-        duration.toFixed(1) +
-        "s for a " +
-        p.duration +
-        "s target. Edit the script to keep a conversational pace.",
+      "Each shot needs at least one frame of audio. Check the recording and scene weights.",
     );
+  if (duration > storySeconds) throw new StoryTooLong(duration);
   return { rate, counts, duration };
 }

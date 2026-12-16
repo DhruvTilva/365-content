@@ -32,3 +32,28 @@ test("Covers use current brand even for projects with original mint default", as
   assert(canvas.data().includes(Buffer.from("2563ebff", "hex")));
   assert(!canvas.data().includes(Buffer.from("65edc4ff", "hex")));
 });
+
+import {
+  bullSignoff,
+  signoffCues,
+  signoffFrames,
+  signoffVoice,
+} from "../signoff.mjs";
+import { postCaption, outroDisclosure } from "../series.mjs";
+import fs from "node:fs";
+test("Bull sign-off has a fixed read and a separate logo animation", () => {
+  const wav = fs.readFileSync(signoffVoice);
+  const seconds =
+    wav.readUInt32LE(wav.indexOf("data", 12) + 4) / wav.readUInt32LE(28);
+  assert.equal(seconds * 30, signoffFrames);
+  assert.equal((signoffFrames + outroFrames) / 30, 7.3);
+  assert.deepEqual(
+    signoffCues.map((c) => c[1]),
+    ["Aur ab aap ho…", "kal se thode aur smart!", "Terminal365"],
+  );
+  const frame = bullSignoff(270);
+  const before = frame(6).toBuffer("image/png");
+  assert.notDeepEqual(frame(32).toBuffer("image/png"), before);
+  const upload = { audio: "voice.wav", output: { logoStart: 35 } };
+  assert.equal(postCaption(upload, "Story"), "Story\n\n" + outroDisclosure);
+});

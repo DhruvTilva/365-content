@@ -618,3 +618,242 @@ section:not(.title) {
 .audition p {
   margin: 8px 0 12px;
 }
+.account-panel {
+  overflow-wrap: anywhere;
+}
+.account-panel .flex,
+.quota {
+  flex-wrap: wrap;
+}
+.account-panel a,
+.account-panel strong svg {
+  color: var(--link);
+}
+.quota {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--stroke);
+}
+.quota small {
+  color: var(--dim);
+}
+.market-sample {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: linear-gradient(105deg, #2656bc24, transparent 80%), var(--panel);
+  overflow: hidden;
+  margin: 0 0 32px;
+}
+.market-sample img {
+  width: clamp(218px, 22vw, 300px);
+  flex: none;
+  aspect-ratio: 1.32;
+  object-fit: cover;
+  object-position: 50% 51%;
+}
+.market-sample > div {
+  padding: 18px 16px 18px 0;
+}
+.market-sample h2 {
+  margin: 9px 0 6px;
+  font-size: clamp(21px, 2vw, 29px);
+}
+.market-sample p {
+  margin: 4px 0 16px;
+}
+.market-sample .flex {
+  margin: 0;
+}
+.market-sample.compact {
+  display: block;
+  margin-top: 24px;
+}
+.market-sample.compact img {
+  display: none;
+}
+.market-sample.compact > div {
+  padding: 20px;
+}
+.market-sample.compact h2 {
+  font-size: 21px;
+}
+.reel-player {
+  padding: 14px 18px 4px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  max-width: 95vw;
+}
+.reel-player::backdrop {
+  background: #020514d9;
+  backdrop-filter: blur(9px);
+}
+.reel-player .title {
+  margin-bottom: 8px;
+}
+.reel-player video {
+  display: block;
+  width: min(82vw, 42vh);
+  max-height: 74vh;
+  background: #000;
+  border-radius: 8px;
+}
+.reel-player .flex {
+  justify-content: space-evenly;
+}
+@media (max-width: 700px) {
+  .market-sample {
+    display: block;
+  }
+  .market-sample img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.6;
+    object-position: 50% 48%;
+  }
+  .market-sample > div {
+    padding: 18px;
+  }
+}
+.create-page .title > button,
+.prompt-tools button,
+.mismatch button {
+  border: 1px solid var(--stroke);
+  background: var(--raised);
+}
+.create-page .layout {
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(375px, 1fr);
+}
+.brief-stack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.create-page h2,
+.runtime > div,
+.angle,
+.assistants,
+.prompt-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.create-page h2 span {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--link);
+  background: #3477eb20;
+  border-radius: 7px;
+  padding: 7px;
+}
+.create-page p,
+.angle,
+.assistants,
+.notes-info {
+  font-size: 13px;
+  color: var(--dim);
+}
+.angle svg,
+.runtime svg,
+.notes-info,
+.assistants a,
+.prompt-tools button:last-child {
+  color: var(--link);
+}
+.runtime,
+.mismatch {
+  padding: 15px 16px;
+  border-radius: 10px;
+  margin: 0 0 19px;
+  background: linear-gradient(115deg, #3877f01a, #356fea06);
+  border: 1px solid #477edd50;
+}
+.runtime b {
+  font-weight: 600;
+  color: var(--link);
+  font-size: 12px;
+  margin-left: auto;
+}
+.runtime p,
+.mismatch p {
+  margin: 6px 0 0;
+}
+.prompt-tools,
+.assistants {
+  flex-wrap: wrap;
+}
+.prompt-tools button {
+  font-size: 13px;
+}
+.prompt-tools button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.assistants {
+  margin: 7px 0 13px;
+}
+.assistants a {
+  gap: 2px;
+}
+.assistants svg,
+.prompt-tools svg {
+  width: 15px;
+  height: 15px;
+}
+.notes-info {
+  margin: -7px 0 15px;
+}
+.mismatch {
+  border-color: #cb9300aa;
+  background: #cf8d1212;
+}
+.mismatch button {
+  margin-top: 9px;
+}
+.create-page details:last-child {
+  padding-bottom: 0;
+}
+.create-page details:not([open]) summary {
+  margin-bottom: 0;
+}
+.production > button.primary {
+  width: 100%;
+  justify-content: center;
+}
+.create-page textarea[readonly] {
+  color: var(--dim);
+  line-height: 1.65;
+}
+@media (max-width: 1050px) {
+  .create-page .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 510px) {
+  .prompt-tools button {
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+  .create-page .title {
+    flex-wrap: wrap;
+  }
+  .create-page .layout {
+    gap: 14px;
+  }
+  .create-page .title > button {
+    padding: 9px;
+  }
+  .runtime {
+    padding: 12px;
+  }
+}
+.create-page .angle + label {
+  margin: 17px 0 0;
+}

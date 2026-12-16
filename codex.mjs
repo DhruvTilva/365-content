@@ -2,23 +2,37 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 const root = path.resolve("data/isolated");
 fs.mkdirSync(root, { recursive: true });
 function binary() {
   if (process.env.CODEX_BIN) return process.env.CODEX_BIN;
-  if (process.platform !== "win32") return "codex";
-  const extensions = path.join(process.env.USERPROFILE, ".vscode/extensions");
-  const matches = fs.existsSync(extensions)
-    ? fs
-        .readdirSync(extensions)
-        .filter((x) => x.startsWith("openai.chatgpt-"))
-        .sort()
-        .reverse()
-    : [];
+  const windows = process.platform === "win32";
+  const exe = windows ? "codex.exe" : "codex";
+  if (
+    !windows &&
+    process.env.PATH?.split(path.delimiter).some(
+      (dir) => dir && fs.existsSync(path.join(dir, exe)),
+    )
+  )
+    return exe;
+  const extensions = path.join(os.homedir(), ".vscode/extensions");
+  const folder =
+    (windows ? "windows" : process.platform) +
+    "-" +
+    (process.arch === "x64"
+      ? "x86_64"
+      : process.arch === "arm64"
+        ? "aarch64"
+        : process.arch);
+  if (!fs.existsSync(extensions)) return exe;
   return (
-    matches
-      .map((x) => path.join(extensions, x, "bin/windows-x86_64/codex.exe"))
-      .find((x) => fs.existsSync(x)) || "codex.exe"
+    fs
+      .readdirSync(extensions)
+      .filter((x) => x.startsWith("openai.chatgpt-"))
+      .sort((a, b) => b.localeCompare(a, "en", { numeric: true }))
+      .map((x) => path.join(extensions, x, "bin", folder, exe))
+      .find((file) => fs.existsSync(file)) || exe
   );
 }
 function start(args, signal) {
@@ -51,61 +65,143 @@ export function included(plan, r) {
     )
   );
 }
-export async function account() {
-  const child = start(
-    ["app-server", "--listen", "stdio://"],
-    AbortSignal.timeout(18000),
+function connection(timeout = 18000) {
+  const child = start(["app-server", "--listen", "stdio://"]);
+  const lines = createInterface({ input: child.stdout });
+  let pending,
+    closed,
+    id = 0;
+  const timer = setTimeout(
+    () => close(Error("Codex timed out. Try again.")),
+    timeout,
   );
-  child.stdin.on("error", () => {});
-  return new Promise((resolve, reject) => {
-    const fail = () =>
+  function close(
+    error = Error("Codex disconnected. Check your installation and retry."),
+  ) {
+    if (closed) return;
+    closed = error;
+    clearTimeout(timer);
+    pending?.reject(error);
+    child.kill();
+  }
+  child.on("error", (e) =>
+    close(
+      e.code === "ENOENT"
+        ? Error(
+            "Codex was not found. Install the Codex CLI or VS Code extension, then refresh.",
+          )
+        : undefined,
+    ),
+  );
+  child.on("close", () => close());
+  child.stdin.on("error", () => close());
+  lines.on("line", (line) => {
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    if (!pending || !pending.matches(msg)) return;
+    const { resolve, reject } = pending;
+    pending = null;
+    if (msg.error)
       reject(
-        Error(
-          "Codex unavailable. Sign in with ChatGPT or switch to manual exchange.",
-        ),
+        Error("Codex rejected the request. Check your login and connection."),
       );
-    child.on("error", fail);
-    child.on("close", fail);
-    const call = (id, method, params = {}) =>
-      child.stdin.write(JSON.stringify({ id, method, params }) + "\n");
-    call(1, "initialize", {
+    else resolve(msg.result ?? msg.params);
+  });
+  // Calls are sequential. Only the response or notification we requested is consumed.
+  function wait(matches) {
+    if (closed) return Promise.reject(closed);
+    return new Promise((resolve, reject) => {
+      pending = { resolve, reject, matches };
+    });
+  }
+  function send(method, params, id) {
+    child.stdin.write(JSON.stringify({ method, params, id }) + "\n");
+  }
+  function call(method, params) {
+    const request = ++id;
+    const response = wait((msg) => msg.id === request);
+    if (!closed) send(method, params, request);
+    return response;
+  }
+  async function initialize() {
+    await call("initialize", {
       clientInfo: { name: "terminal365", version: "1.0" },
     });
-    let plan;
-    createInterface({ input: child.stdout }).on("line", (line) => {
-      try {
-        let { id, result } = JSON.parse(line);
-        if (!id) return;
-        if (id === 1) {
-          call(undefined, "initialized");
-          call(2, "account/read", { refreshToken: false });
-        }
-        if (id === 2) {
-          if (result?.account?.type !== "chatgpt")
-            throw Error("ChatGPT login required");
-          plan = result.account.planType;
-          call(3, "account/rateLimits/read");
-        }
-        if (id === 3) {
-          const r = result.rateLimits,
-            windows = [r.primary, r.secondary].filter(Boolean);
-          const allowed = included(plan, r);
-          resolve({
-            allowed,
-            plan,
-            windows: windows.map((w) => ({
-              used: w.usedPercent,
-              reset: w.resetsAt,
-            })),
-          });
-          child.kill();
-        }
-      } catch {
-        fail();
-        child.kill();
-      }
+    send("initialized", {});
+  }
+  return { initialize, call, wait, close };
+}
+
+export async function account() {
+  const rpc = connection();
+  try {
+    await rpc.initialize();
+    const { account: user } = await rpc.call("account/read", {
+      refreshToken: false,
     });
-  });
+    if (user?.type !== "chatgpt")
+      return { connected: false, allowed: false, windows: [] };
+    const plan = user.planType;
+    const limits = await rpc.call("account/rateLimits/read").catch(() => null);
+    const r = limits?.rateLimits;
+    return {
+      connected: true,
+      email: user.email,
+      workspace: user.workspaceName,
+      plan,
+      allowed: included(plan, r),
+      windows: [r?.primary, r?.secondary]
+        .filter((w) => Number.isFinite(w?.usedPercent))
+        .map((w) => ({
+          used: w.usedPercent,
+          reset: w.resetsAt,
+          minutes: w.windowDurationMins,
+        })),
+    };
+  } finally {
+    rpc.close();
+  }
+}
+
+export async function logout() {
+  const rpc = connection();
+  try {
+    await rpc.initialize();
+    await rpc.call("account/logout");
+  } finally {
+    rpc.close();
+  }
+}
+
+export async function login() {
+  const rpc = connection(5 * 60 * 1000);
+  try {
+    await rpc.initialize();
+    const { authUrl, loginId } = await rpc.call("account/login/start", {
+      type: "chatgpt",
+    });
+    if (!loginId || new URL(authUrl).origin !== "https://auth.openai.com")
+      throw Error("Codex returned an unexpected sign-in link.");
+    const done = rpc
+      .wait(
+        (msg) =>
+          msg.method === "account/login/completed" &&
+          msg.params?.loginId === loginId,
+      )
+      .then(
+        (result) => result.success === true,
+        () => false,
+      )
+      .finally(() => rpc.close());
+    return { authUrl, done, cancel: rpc.close };
+  } catch (err) {
+    rpc.close();
+    throw err;
+  }
 }
 export async function generate(text, image, signal) {
   const status = await account();

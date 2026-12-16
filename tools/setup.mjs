@@ -7,7 +7,8 @@ const run = (cmd, args) =>
 for (let dir of ["data", "voices"]) fs.mkdirSync(dir, { recursive: true });
 process.env.UV_CACHE_DIR = path.resolve(".uv");
 process.env.UV_PYTHON_INSTALL_DIR = path.resolve(".uv-python");
-if (!fs.existsSync(".venv/Scripts/python.exe"))
+const windows = process.platform === "win32";
+if (!fs.existsSync(windows ? ".venv/Scripts/python.exe" : ".venv/bin/python"))
   run("uv", ["venv", "--python", "3.11", ".venv"]);
 run("uv", ["pip", "install", "-r", "requirements.txt"]);
 run("uv", [
@@ -42,7 +43,15 @@ for (const [name, digest] of Object.entries(checks)) {
             (name === "kokoro.onnx"
               ? "onnx/model_quantized.onnx"
               : "voices/" + name));
-  run("curl.exe", ["-fL", "--retry", "3", url, "-o", file + ".download"]);
+  console.log("Downloading", name);
+  run(windows ? "curl.exe" : "curl", [
+    "-fsSL",
+    "--retry",
+    "3",
+    url,
+    "-o",
+    file + ".download",
+  ]);
   if (!check(file + ".download", digest))
     throw Error("Unexpected model digest for " + name);
   fs.renameSync(file + ".download", file);
