@@ -165,6 +165,9 @@ function queue(p, action, index) {
           const replacement = result.scenes?.[p.index];
           if (!replacement) throw Error("Requested scene missing");
           const next = structuredClone(p.plan);
+          if (p.series === 0)
+            replacement.storyStart =
+              next.scenes[p.index].storyStart ?? p.index === 0;
           next.scenes[p.index] = replacement;
           p.plan = validate(p, next);
         } else p.plan = validate(p, result, { generated: true });
@@ -650,7 +653,7 @@ app.post("/api/voice-preview", async (req) => {
       character: z.enum(sceneCasts).optional(),
       reading: z.enum(readings).optional(),
       speaker: z.enum(["Auto", "Host", "Guest"]).optional(),
-      speech: z.string().trim().min(1).max(220),
+      speech: z.string().trim().min(1).max(270),
       take: z.int().min(0).max(999).default(0),
     })
     .parse(req.body);

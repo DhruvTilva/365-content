@@ -972,3 +972,28 @@ details.support-picker {
   margin: 0;
   padding: 6px 2px;
 }
+.khabar-index,
+.khabar-panel b {
+  color: var(--link);
+}
+.khabar-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--stroke);
+  background: var(--raised);
+  font-size: 13px;
+}
+.khabar-panel label.check {
+  margin: 0;
+}
+.khabar-panel div {
+  color: var(--dim);
+}
+.khabar-panel span {
+  color: var(--ink);
+  margin-left: 4px;
+}

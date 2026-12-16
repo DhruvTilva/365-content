@@ -27,7 +27,7 @@ export const delivery = [
     Female: ["F2", 1.0],
     Male: ["M1", 0.98],
     pause: 0.13,
-    tone: "Open like a quick voice note. Slow down on the key figure, then tell me who feels it.",
+    tone: "Report the change with energy. Slow down for the key figure and explain who feels it. A playful aside can clear up a common mix-up.",
     sample: "मान लो, गैस का खर्च दस परसेंट बढ़ गया। अब ये बोझ किस पर आएगा?",
   },
   {

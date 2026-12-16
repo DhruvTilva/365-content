@@ -1,4 +1,5 @@
 import Guide from "./Guide";
+import { wrapScenes } from "../market-wrap.mjs";
 import Dashboard from "./Dashboard";
 import { screenshots } from "../screenshots.mjs";
 /// <reference types="vite/client" />
@@ -1613,6 +1614,8 @@ function Editor({ p, create, update, action, pending, copy, db }) {
   const act = (name, b = {}) =>
     action(() => update("projects/" + p.id, { ...b, action: name }));
   const choices = ["Auto", "Show", "Hide", ...sceneChoices({ ...v, plan })];
+  const shots = plan ? wrapScenes({ ...v, plan }) : [];
+  const shot = shots[i];
   const s = plan?.scenes[i],
     set = (n) =>
       S({ ...plan, scenes: plan.scenes.map((x, j) => (i === j ? n : x)) });
@@ -1723,7 +1726,7 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                 {tab === "Scenes" && (
                   <>
                     <div className="timeline">
-                      {plan.scenes.map((scene, j) => (
+                      {shots.map((scene, j) => (
                         <button
                           key={j}
                           className={i === j ? "selected" : ""}
@@ -1734,6 +1737,11 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                                 p.output.times[j].start;
                           }}
                         >
+                          {v.series === 0 && scene.storyStart && (
+                            <b className="khabar-index">
+                              Khabar {scene.storyNumber}
+                            </b>
+                          )}
                           {j + 1} ·{" "}
                           {p.output
                             ? p.output.times[j].start.toFixed(1) + "s"
@@ -1741,6 +1749,31 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                         </button>
                       ))}
                     </div>
+                    {v.series === 0 && (
+                      <div className="khabar-panel">
+                        <b>Khabar {shot.storyNumber}</b>
+                        {i > 0 && (
+                          <CheckBox
+                            value={shot.storyStart}
+                            set={(storyStart) => set({ ...s, storyStart })}
+                          >
+                            Start new khabar
+                          </CheckBox>
+                        )}
+                        <div>
+                          {shot.announcement ? (
+                            <>
+                              Host opens with{" "}
+                              <span lang="hi">{shot.announcement}</span>
+                            </>
+                          ) : v.audio ? (
+                            "Numbers appear on screen. Your recording stays unchanged."
+                          ) : (
+                            "Continues the current story."
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <p>{s.direction}</p>
                     <div className="grid">
                       {(!v.castVoices || v.characters === "Off" || v.audio) && (
@@ -1765,11 +1798,14 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                         <Field
                           v={{
                             ...s,
-                            character: choices.includes(s.character)
-                              ? portraitNames.includes(s.character)
-                                ? actorFor({ ...v, plan }, s)
-                                : s.character
-                              : "Auto",
+                            character:
+                              shot.announcement && s.character !== "Hide"
+                                ? "Auto"
+                                : choices.includes(s.character)
+                                  ? portraitNames.includes(s.character)
+                                    ? actorFor({ ...v, plan }, s)
+                                    : s.character
+                                  : "Auto",
                           }}
                           set={(next) =>
                             set(
@@ -1787,7 +1823,9 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           }
                           label="Character in this scene"
                           k="character"
-                          options={choices}
+                          options={
+                            shot.announcement ? ["Auto", "Hide"] : choices
+                          }
                         />
                         <Field
                           v={{ ...s, intent: direction(s.intent) ?? "Auto" }}
@@ -1798,13 +1836,15 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                         />
                         <p>
                           On screen ·{" "}
-                          {castFor({ ...v, plan }, s, i)
-                            ? actorFor({ ...v, plan }, s) + " · " + intentFor(s)
+                          {castFor({ ...v, plan }, shot, i)
+                            ? actorFor({ ...v, plan }, shot) +
+                              " · " +
+                              intentFor(shot)
                             : "No character"}
                         </p>
                       </>
                     )}
-                    {dialogue(v) && (
+                    {dialogue(v) && !shot.announcement && (
                       <Field
                         v={{ ...s, speaker: s.speaker ?? "Auto" }}
                         set={(next) =>
@@ -1848,7 +1888,8 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           v.format,
                           v.characters,
                           v.castVoices,
-                          actorFor({ ...v, plan }, s),
+                          actorFor({ ...v, plan }, shot),
+                          shot.announcement,
                           s.speaker,
                           s.reading,
                           s.speech,
@@ -1859,8 +1900,8 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                           s.points,
                         ])}
                         v={{ ...v, plan }}
-                        s={s}
-                        set={set}
+                        s={shot}
+                        set={({ take }) => set({ ...s, take })}
                       />
                     )}
 
@@ -2020,6 +2061,19 @@ function Editor({ p, create, update, action, pending, copy, db }) {
                 {tab === "Evidence" && (
                   <>
                     <p>{plan.angle}</p>
+                    {v.series === 0 && plan.wrapOmissions?.length > 0 && (
+                      <details open>
+                        <summary>
+                          Stories the writer left out (
+                          {plan.wrapOmissions.length})
+                        </summary>
+                        {plan.wrapOmissions.map(({ topic, reason }, j) => (
+                          <p key={j}>
+                            <b>{topic}</b> — {reason}
+                          </p>
+                        ))}
+                      </details>
+                    )}
                     <h3>Arithmetic checks</h3>
                     {calculations(plan).map((c) => (
                       <p key={c.expression}>

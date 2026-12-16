@@ -166,17 +166,19 @@ export function timing(p, scenes, seconds) {
       ? 0
       : i === scenes.length - 1
         ? 0.38
-        : readingFor(s) === "Question"
-          ? beat + (guestLine(p, s) ? 0.04 : 0.14)
-          : /[,،…]$/.test(s.speech.trim())
-            ? 0.055
-            : readingFor(scenes[i + 1]) === "Reveal"
-              ? beat + 0.095
-              : readingFor(s) === "Aside"
-                ? 0.08
-                : readingFor(s) === "Numbers"
-                  ? beat + 0.045
-                  : beat;
+        : p.series === 0 && scenes[i + 1].storyStart
+          ? 0.42
+          : readingFor(s) === "Question"
+            ? beat + (guestLine(p, s) ? 0.04 : 0.14)
+            : /[,،…]$/.test(s.speech.trim())
+              ? 0.055
+              : readingFor(scenes[i + 1]) === "Reveal"
+                ? beat + 0.095
+                : readingFor(s) === "Aside"
+                  ? 0.08
+                  : readingFor(s) === "Numbers"
+                    ? beat + 0.045
+                    : beat;
   });
   const sum = (a) => a.reduce((v, n) => v + n, 0);
   const counts = spoken.map((s, i) => Math.ceil(30 * (s + pause[i]) - 1e-7));

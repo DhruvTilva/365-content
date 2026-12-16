@@ -20,14 +20,14 @@ const lessons = [
     input:
       "Choose the trading date in IST. Add research notes or a source link. Leave Topic blank for a full wrap, or name a sector.",
     instructions:
-      "Lead with the biggest verified development. For each story, explain who feels the impact and what remains uncertain. Skip routine index levels.",
+      "Cover every important verified update. Explain what changes for people in simple Hinglish. Use a light joke where it helps. Skip routine index levels.",
     setup: ["Midnight", "Narrator", "Auto", "Conversational"],
     roles: [
       "Reports the day’s biggest news",
       "Explains the impact on businesses",
     ],
-    why: "Use one reporter for a full wrap. For a results story, let an analyst explain the numbers.",
-    hook: "Fuel mehenga hua. Airlines par kitna asar padega?",
+    why: "Pick Market Reporter for a daily wrap. The host announces each story number. In Scenes, check Start new khabar only when the news changes.",
+    hook: "Aaj ki khabar number 1. Fuel mehenga hua. Ab bill kaun bharega?",
     figure: (
       <div className="guide-chain">
         <div>Fuel price ↑</div>
@@ -38,7 +38,7 @@ const lessons = [
       </div>
     ),
     caption:
-      "Separate the news from its possible effects. Check fuel contracts before drawing conclusions.",
+      "“Plane bhale hi hawa mein ho, fuel ka bill toh zameen par hi aata hai! Agar kharcha badha aur kiraya wahi raha, toh airline ka munafa ghat sakta hai.”",
   },
   {
     icon: History,

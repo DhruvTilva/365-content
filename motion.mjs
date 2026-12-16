@@ -550,6 +550,9 @@ export async function stage(p, s, i, w) {
     }
     c.restore();
     if (!cover) {
+      // Keep the announcement number with its label when wrapping the first caption.
+      if (s.announcement)
+        caption = caption.replace(/number (\d+)/, "number\u00a0$1");
       let cap = 74,
         lines = wrap(caption, cap, 810);
       while (lines.length > 2 && cap > 42) lines = wrap(caption, --cap, 810);
@@ -575,7 +578,8 @@ export async function stage(p, s, i, w) {
       c.restore();
     }
     // Cut on the voice. Use a short diagonal sweep only at major changes.
-    if (!cover && i % 3 === 2 && i + 1 < p.plan.scenes.length && t > 0.96) {
+    const transition = p.series === 0 ? s.storyEnd : i % 3 === 2;
+    if (!cover && transition && i + 1 < p.plan.scenes.length && t > 0.96) {
       c.save();
       c.translate(-380 + 1950 * ((t - 0.96) / 0.04), 960);
       c.rotate(0.17);

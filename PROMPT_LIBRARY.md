@@ -1,6 +1,6 @@
 # Research and script prompts
 
-The Create page and research API share the prompts in `research.mjs`. Market Wrap asks for four to six distinct material developments when supported, with fewer on quiet days. The other series ask for one takeaway, up to three supporting facts, why they matter, any essential caveat and traceable sources. It does not set a video length.
+The Create page and research API share the prompts in `research.mjs`. Market Wrap asks for every material, supported development in the session. Each story explains the change and its practical effect in everyday Hinglish. A short, light comparison can help clear up a misconception. Evidence shows any stories the writer reports leaving out and why. The other series ask for one takeaway, up to three supporting facts, why they matter, any essential caveat and traceable sources. It does not set a video length.
 
 | Series | Editorial question |
 | --- | --- |

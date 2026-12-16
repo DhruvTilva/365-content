@@ -22,7 +22,7 @@ test("Each research prompt stays narrow, dated and free of production timing", (
       p.date,
       p.sources,
       guides[i].research,
-      i === 0 ? "4–6 distinct developments" : "up to three",
+      i === 0 ? "No fixed story count" : "up to three",
       "direct URL",
     ])
       assert(request.includes(required));

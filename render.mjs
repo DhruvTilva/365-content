@@ -1,3 +1,4 @@
+import { wrapScenes } from "./market-wrap.mjs";
 import { demoImage } from "./screenshots.mjs";
 import { availableParallelism, totalmem, freemem } from "node:os";
 import { emphasisFrame, intentFor } from "./performance.mjs";
@@ -106,7 +107,7 @@ export async function render(p, progress, signal) {
       ],
       input,
     );
-  let scenes = p.plan.scenes,
+  let scenes = wrapScenes(p),
     w = p.draft ? 540 : 1080,
     N = scenes.length;
   progress("Narration", 0, N);
