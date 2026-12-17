@@ -1,3 +1,5 @@
+import { evidenceCard } from "./mystery.mjs";
+import { illustrate } from "./illustrations.mjs";
 import { demoImage } from "./screenshots.mjs";
 import { castPanel, exchange } from "./presenters.mjs";
 import { castFor, guestLine, dialogue } from "./series.mjs";
@@ -11,9 +13,12 @@ export async function stage(p, s, i, w) {
     c = cv.getContext("2d");
   const file = demoImage(p, s);
   const img = file ? await loadImage("data/" + file) : null;
+  const art = s.kind === "illustration";
   const bright =
-    p.style === "Paper" ||
-    (p.style === "Auto" && [1, 3].includes(p.series) && i % 2 === 1);
+    s.kind !== "clue" &&
+    !art &&
+    (p.style === "Paper" ||
+      (p.style === "Auto" && [1, 3].includes(p.series) && i % 2 === 1));
   const cast = castFor(p, s, i);
   const theme = bright && !cast ? light : dark,
     { bg, ink, mid, link } = theme;
@@ -22,7 +27,7 @@ export async function stage(p, s, i, w) {
   const red = bright ? "#B92326" : "#FF736A";
 
   const bear = dialogue(p) ? guestLine(p, s) : /[?？]$/.test(s.speech.trim());
-  const plate = cast ? exchange(w, bear) : backdrop(w, bright);
+  const plate = art ? null : cast ? exchange(w, bear) : backdrop(w, bright);
   const box = (x, y, a, b, col) => {
     c.fillStyle = col;
     c.fillRect(x, y, a, b);
@@ -89,7 +94,8 @@ export async function stage(p, s, i, w) {
   ) => {
     c.save();
     c.scale(w / 1080, w / 1080);
-    if (cast)
+    if (art) illustrate(c, s, i, t, seconds);
+    else if (cast)
       c.drawImage(
         plate,
         -100 + (bear ? 1 : -1) * 80 * (t - 0.5),
@@ -149,7 +155,11 @@ export async function stage(p, s, i, w) {
     let zoom = 0.918 + 0.06 * b + 0.044 * t;
     c.scale(zoom, zoom);
     c.translate(-cx, -965);
-    if (cast) {
+    if (art) {
+      /* painted beneath titles */
+    } else if (s.kind === "clue") {
+      evidenceCard(c, s, t, cover);
+    } else if (cast) {
       castPanel(c, p, s, i, cover, t, seconds, open, type, round, peak);
     } else if (i === 0 && s.kind === "dial" && p.series === 3) {
       for (let j of [-1, 1]) {
@@ -234,6 +244,26 @@ export async function stage(p, s, i, w) {
       c.fill();
       c.stroke();
       c.restore();
+    } else if (img && p.series === 1) {
+      // Uploaded artwork stays inside the portrait safe area. Follow the focal point.
+      const [fx, fy] = s.focus,
+        scale = Math.min(879 / img.width, 727 / img.height);
+      const width = img.width * scale,
+        height = img.height * scale,
+        push = 0.09 * t;
+      c.save();
+      c.translate(cx - width / 2, 947 - height / 2);
+      c.beginPath();
+      c.roundRect(0, 0, width, height, 24);
+      c.clip();
+      c.drawImage(
+        img,
+        -fx * width * push,
+        -fy * height * push,
+        width * (1 + push),
+        height * (1 + push),
+      );
+      c.restore();
     } else if (img) {
       const [fx, fy] = s.focus,
         zoom = 1 + 1.4 * ease(t * 0.95);
@@ -255,6 +285,22 @@ export async function stage(p, s, i, w) {
       c.beginPath();
       c.arc(x, y, 56 + 7 * pulse, 0, Math.PI * 2);
       c.stroke();
+      if (p.series === 2) {
+        c.translate(
+          x + 98 * (1 - ease(t * 1.7)),
+          y + 110 * (1 - ease(t * 1.7)),
+        );
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(21, 74);
+        c.lineTo(36, 49);
+        c.lineTo(65, 48);
+        c.closePath();
+        c.fillStyle = "white";
+        c.strokeStyle = "#153778";
+        c.stroke();
+        c.fill();
+      }
       c.restore();
       type(s.hero, cx, 1310, 53, link, 820, "Display", "center");
     } else if ((s.kind === "line" || s.kind === "candles") && n) {

@@ -1,3 +1,4 @@
+import { writerEvent } from "./production.mjs";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import fs from "node:fs";
@@ -203,13 +204,15 @@ export async function login() {
     throw err;
   }
 }
-export async function generate(text, images, signal) {
+export async function generate(text, images, signal, report = () => {}) {
+  report("Checking Codex access");
   const status = await account();
   if (!status.allowed)
     throw Error(
       "Included allowance exhausted or credit safety check failed. Resume later or use manual exchange.",
     );
   signal.throwIfAborted();
+  report("Access confirmed");
   const args = [
     "exec",
     "--ignore-user-config",
@@ -253,6 +256,8 @@ export async function generate(text, images, signal) {
   createInterface({ input: child.stdout }).on("line", (line) => {
     try {
       const { item, type } = JSON.parse(line);
+      const activity = writerEvent({ item, type });
+      if (activity) report(activity);
       if (type === "item.completed" && item?.type === "agent_message")
         message = item.text;
     } catch {}

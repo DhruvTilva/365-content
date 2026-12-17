@@ -1,3 +1,4 @@
+import { illustrated } from "./story.mjs";
 import {
   portraitNames,
   suggestedRoles,
@@ -72,7 +73,7 @@ export const disclosure = "Narration is AI-generated.";
 export const outroDisclosure = "The Bull’s closing voice is AI-generated.";
 export function postCaption(p, text) {
   const credit = p.audio
-    ? p.output?.logoStart != null
+    ? p.output?.logoStart != null && p.output.bull !== false
       ? outroDisclosure
       : null
     : disclosure;
@@ -116,10 +117,11 @@ export const weights = {
 export const formats = ["Auto", "Dialogue", "Narrator"];
 export const dialogue = (p) =>
   !p.audio &&
+  !illustrated(p) &&
   (p.characters === "Off" || supportFor(p) !== "Off") &&
   genders.includes(p.voice) &&
   (p.format === "Dialogue" ||
-    ((p.format ?? "Auto") === "Auto" && [1, 3].includes(p.series)));
+    ((p.format ?? "Auto") === "Auto" && p.series === 3));
 export const guestLine = (p, s) =>
   dialogue(p) &&
   (s.speaker === "Guest" ||
@@ -128,6 +130,7 @@ export const guestLine = (p, s) =>
 // Use the same role resolution for scene controls, speech and rendering.
 export function castPair(p) {
   const [primary, fallback] = suggestedRoles(p);
+  if (illustrated(p)) return [null, null];
   if (!primary || p.characters === "Bull & Bear") return [primary, fallback];
   const support = supportFor(p);
   const scenes = p.plan?.scenes ?? [];
@@ -139,10 +142,11 @@ export function castPair(p) {
       !guestLine(p, s) &&
       (!Array.isArray(support) || !support.includes(s.character)),
   );
-  const host = portraitNames.includes(p.characters)
-    ? primary
-    : (assigned?.character ?? primary);
-  if (support === "Off") return [host, null];
+  const host =
+    [0, 2, 4].includes(p.series) || portraitNames.includes(p.characters)
+      ? primary
+      : (assigned?.character ?? primary);
+  if (support === "Off" || !fallback) return [host, null];
   const allowed = (name) =>
     name !== host && (support === "Auto" || support.includes(name));
   const guest = scenes.find(
@@ -162,9 +166,13 @@ export function sceneChoices(p) {
 }
 
 export function actorFor(p, s) {
-  if (p.characters === "Off") return null;
+  if (illustrated(p) || p.characters === "Off") return null;
   const [host, guest] = castPair(p);
-  if (s.speaker === "Host" && portraitNames.includes(p.characters)) return host;
+  if (
+    s.speaker === "Host" &&
+    ([0, 2, 4].includes(p.series) || portraitNames.includes(p.characters))
+  )
+    return host;
   const support = supportFor(p);
   const permitted = (name) =>
     name === host ||
@@ -173,6 +181,7 @@ export function actorFor(p, s) {
   if (portraitNames.includes(s.character) && permitted(s.character))
     return s.character;
   if (!guest || !(guestLine(p, s) || s.speaker === "Guest")) return host;
+  if (p.series === 3) return guest;
   const specialist =
     ![1, 2].includes(p.series) &&
     topicHost([s.title, s.caption, s.speech].join(" "));

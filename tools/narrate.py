@@ -128,8 +128,32 @@ def phrases(text):
     return result
 
 
+def connected_speech(wave, rate, part):
+    # Shorten only long, near-silent gaps within a take. Keep the edges
+    # around breaths and consonants intact, and honour explicit hesitations.
+    if "…" in part or "..." in part:
+        return wave
+    block = int(rate * .01)
+    frames = wave[:len(wave)//block * block].reshape(-1, block)
+    quiet = np.max(np.abs(frames), axis=1) < .004
+    edges = np.flatnonzero(np.diff(np.r_[False, quiet, False]))
+    pieces, cursor = [], 0
+    for start, end in edges.reshape(-1, 2):
+        if end-start <= 29 or start == 0 or end == len(frames):
+            continue
+        # Crossfade inside the quiet region to avoid a click.
+        left = (start+10) * block
+        right = (end-10) * block
+        fade = np.linspace(0, 1, block, dtype=np.float32)
+        pieces.extend([wave[cursor:left], wave[left:left+block]*(1-fade) + wave[right:right+block]*fade])
+        cursor = right+block
+    return np.concatenate([*pieces, wave[cursor:]]) if pieces else wave
+
+
 def perform(engine, text, take, speed, reading, beat):
-    parts = phrases(text)
+    # Generate a short reply in one pass so the model hears its own setup.
+    parts = ([text] if isinstance(engine, Supertonic) and len(text) <= 95
+             and len(text.split()) <= 16 and "…" not in text else phrases(text))
     pieces = []
     for index, part in enumerate(parts):
         if index:
@@ -137,12 +161,12 @@ def perform(engine, text, take, speed, reading, beat):
             end = parts[index - 1][-1]
             pause = beat + (.09 if end in "?…" else .04 if reading == "Reveal" else 0)
             pieces.append(np.zeros(round(engine.rate * max(.02, pause - .11)), np.float32))
-        measured = re.search(r"रुपय|हज़?ार|करोड़|परसेंट|प्रतिशत|लाख|दशमलव", part)
         intent = "Question" if part.endswith("?") else reading
-        factor = {"Question": 1.015, "Numbers": .95, "Reveal": .965,
-                  "Aside": 1.045, "Explain": 1.0}[intent]
-        if measured:
-            factor = min(factor, .95)
+        factor = {"Question": 1.015, "Numbers": .985, "Reveal": .98,
+                  "Aside": 1.035, "Explain": 1.0}[intent]
+        # A casual mention of money should retain its question or reaction.
+        if "दशमलव" in part or len(re.findall(r"रुपय|परसेंट|प्रतिशत|पैसे", part)) >= 2:
+            factor = min(factor, .975)
         if isinstance(engine, Supertonic):
             engine.speed = speed * factor
         seed = zlib.crc32(part.encode()) + take
@@ -155,7 +179,7 @@ def perform(engine, text, take, speed, reading, beat):
                 "-af", f"apad=pad_dur=0.08,atempo={factor}", "-f", "f32le", "pipe:1"],
                 input=wave.astype("<f4").tobytes(), stdout=subprocess.PIPE, check=True)
             wave = trim(np.frombuffer(raw.stdout, dtype="<f4"), engine.rate)
-        pieces.append(wave)
+        pieces.append(connected_speech(wave, engine.rate, part))
     return np.concatenate(pieces)
 
 

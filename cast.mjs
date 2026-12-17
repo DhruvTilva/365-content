@@ -49,6 +49,12 @@ export function suggestedCast(p) {
     ["Professor Owl", "Aam Investor"],
     ["The Analyst", "Market Detective"],
   ][p.series ?? 0];
+  if (p.series === 0)
+    return [pair[0], host && host !== pair[0] ? host : pair[1]];
+  if (p.series === 4)
+    return /earnings|revenue|profit|results|margin|ratio/i.test(p.topic || "")
+      ? pair
+      : [pair[1], pair[0]];
   if ([1, 2].includes(p.series) || !host) return pair;
   return [
     host,
@@ -79,9 +85,11 @@ export function suggestedRoles(p) {
   const candidates = [...preferred, ...portraitNames];
   const host = portraitNames.includes(p.characters)
     ? p.characters
-    : candidates.find(
-        (name) => !Array.isArray(support) || !support.includes(name),
-      );
+    : [0, 2, 4].includes(p.series)
+      ? preferred[0]
+      : candidates.find(
+          (name) => !Array.isArray(support) || !support.includes(name),
+        );
   const guest =
     support === "Off"
       ? null
@@ -97,7 +105,8 @@ export function castDirection(p) {
     return "Use character Hide on every scene. No story characters.";
   const [host, guest] = suggestedRoles(p);
   const support = supportFor(p);
-  const fixed = p.characters && p.characters !== "Auto";
+  const fixed =
+    [0, 2, 4].includes(p.series) || (p.characters && p.characters !== "Auto");
   const roles = roster.filter(
     ({ name }) =>
       !fixed ||
@@ -111,7 +120,7 @@ export function castDirection(p) {
       : "Choose one consistent primary host for the topic. Suggested host is " +
         host +
         ".",
-    support === "Off"
+    support === "Off" || !guest
       ? "Only the host may appear. No supporting characters."
       : (support === "Auto"
           ? p.series === 1

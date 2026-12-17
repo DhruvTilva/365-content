@@ -287,7 +287,7 @@ p {
   transform: scale(1.04);
 }
 .poster em,
-time {
+.poster time {
   position: absolute;
   background: #08090ed9;
   left: 10px;
@@ -297,7 +297,7 @@ time {
   color: #b2ceff;
   font: 500 11px "DM Sans";
 }
-time {
+.poster time {
   inset: auto 10px 10px auto;
   color: white;
 }

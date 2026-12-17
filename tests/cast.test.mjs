@@ -30,7 +30,7 @@ test("All approved portraits are selectable, included in the writer brief and re
 test("Casting follows series, subject, speaker and scene overrides", () => {
   assert.equal(suggestedCast({ ...p, series: 2 })[0], "T365 Assistant");
   assert.equal(
-    suggestedCast({ ...p, series: 0, topic: "FII block deals" })[0],
+    suggestedCast({ ...p, series: 0, topic: "FII block deals" })[1],
     "Big Whale",
   );
   assert.equal(
@@ -311,6 +311,6 @@ test("Host only overrides old guest lines, and story Off overrides all roles", a
       topic: "Inflation",
       supporting: ["Rupee Man"],
     }),
-    ["The Analyst", "Rupee Man"],
+    ["Market Reporter", "Rupee Man"],
   );
 });

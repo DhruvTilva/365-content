@@ -115,3 +115,39 @@ test("Scene delivery changes the cached performance and cut rhythm", () => {
   const cuts = timing(defaults, [aside, scene, reveal], [2, 2, 2]);
   assert(cuts.counts[0] < cuts.counts[1]);
 });
+
+test("Speak prices in rupees and paise without rounding scaled figures", () => {
+  assert.equal(pronunciation("₹186.65"), "एक सौ छियासी रुपये पैंसठ पैसे");
+  assert.equal(pronunciation("₹1.01 और ₹0.5"), "एक रुपया एक पैसा और पचास पैसे");
+  assert.equal(pronunciation("-₹20.00"), "माइनस बीस रुपये");
+  assert.equal(pronunciation("₹2.05 लाख"), "दो दशमलव शून्य पाँच लाख रुपये");
+  assert.equal(pronunciation("₹0.005"), "शून्य दशमलव शून्य शून्य पाँच रुपये");
+});
+test("Context determines the spoken form of quantities and ratios", () => {
+  assert.equal(
+    pronunciation("1:1 बोनस पर २०० शेयर"),
+    "एक पर एक बोनस पर दो सौ शेयर",
+  );
+  assert.equal(
+    pronunciation("1,500 shares, 15 दिन"),
+    "एक हज़ार पाँच सौ शेयर, पंद्रह दिन",
+  );
+  assert.equal(
+    pronunciation("ABC123 11:15 2026-12-15 1:1"),
+    "ABC123 11:15 2026-12-15 1:1",
+  );
+  assert.equal(
+    pronunciation("1:1 बोनस", { "1:1 बोनस": "हर शेयर पर एक और" }),
+    "हर शेयर पर एक और",
+  );
+});
+test("Dialogue pickups keep a shorter gap than a deliberate reveal", () => {
+  for (const series of [0, 2, 3, 4]) {
+    const p = { ...defaults, series, format: "Dialogue" };
+    const host = { speaker: "Host", speech: "कितने शेयर?", kind: "dial" };
+    const guest = { speaker: "Guest", speech: "दो सौ।", kind: "dial" };
+    const gap = (reading) =>
+      timing(p, [host, { ...guest, reading }], [1, 1]).counts[0];
+    assert(gap("Explain") < gap("Reveal"));
+  }
+});

@@ -57,7 +57,7 @@ test("Optional citation data cannot block claims or replace evidence", () => {
   }
 });
 
-test("Only The Real Story research includes the episode time limit", () => {
+test("The Real Story is a single uncapped film", () => {
   for (const [i, name] of series.entries()) {
     const p = { ...base, series: i };
     const request = research(p);
@@ -69,16 +69,19 @@ test("Only The Real Story research includes the episode time limit", () => {
       i === 0
         ? "No fixed story count"
         : i === 1
-          ? "continuity note"
+          ? "No time limit"
           : "up to three",
     ])
       assert(request.includes(required));
     if (i === 1) {
       for (const text of [request, prompt(p)]) {
-        assert.match(text, /within 5 minutes/);
+        assert.match(text, /No time limit/);
         assert.match(text, /one complete standalone episode/);
-        assert.match(text, /ALL parts together/);
-        assert.match(text, /293\.9 seconds/);
+        assert.doesNotMatch(
+          text,
+          /ALL parts together|within 5 minutes|Infinity|five-minute/,
+        );
+        assert.doesNotMatch(text, /293\.9 seconds/);
         assert.doesNotMatch(text, /write only the requested part/i);
       }
     } else
@@ -100,8 +103,7 @@ test("The Real Story asks for a scene and keeps evidence separate", () => {
   for (const text of [research(p), prompt(p)]) {
     for (const term of [
       "standalone",
-      "cliffhanger",
-      "finale",
+      "Resolve the central question",
       "dramatization",
       "Hinglish",
       p.topic,
@@ -116,7 +118,8 @@ test("The Real Story asks for a scene and keeps evidence separate", () => {
     supporting: "Auto",
     voice: "Female",
   });
-  assert.match(dialogue, /same Guest/);
+  assert.match(dialogue, /storyVoice/);
+  assert.doesNotMatch(dialogue, /same Guest/);
   assert.doesNotMatch(dialogue, /answer directly with a worked example/);
   assert.doesNotMatch(research({ ...p, series: 3 }), /cliffhanger/);
 });

@@ -64,10 +64,11 @@ test("Stop after one failed retry and respect cancellation", async () => {
   );
   assert.equal(calls, 3);
 });
-test("Every non-Wrap video starts with a spoken subject and purpose", () => {
-  for (const series of [1, 2, 3, 4]) {
+test("Every tutorial, mystery or analysis starts with a spoken subject and purpose", () => {
+  for (const series of [2, 3, 4]) {
     const project = { ...p, series };
-    assert.match(opening[series], /^Chaliye, aaj/);
+    if (series === 3) assert.match(opening[series], /\?$/);
+    else assert.match(opening[series], /^Chaliye, aaj/);
     assert(research(project).includes(opening[series]));
     assert(research(project).includes(takeaway[series]));
     for (const text of [

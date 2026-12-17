@@ -1,3 +1,11 @@
+import {
+  illustrated,
+  locationFor,
+  storyPeople,
+  storyVoices,
+  settingsForStory,
+} from "../story.mjs";
+import ProductionConsole, { RunHistory } from "./ProductionConsole";
 import Guide from "./Guide";
 import SharedFolder from "./SharedFolder";
 import { wrapScenes } from "../market-wrap.mjs";
@@ -23,7 +31,6 @@ import {
   CircleCheck,
   Activity,
   Download,
-  Pause,
   AudioLines,
   Volume2,
   X,
@@ -46,7 +53,7 @@ import "./studio.css";
 import { guides, research, historicalMismatch } from "../research.mjs";
 import {
   clockLabel,
-  endingFrames,
+  endingFor,
   signoffFrames,
   outroFrames,
 } from "../runtime.mjs";
@@ -234,6 +241,8 @@ function Listen({ v, s, set }) {
         ...Object.fromEntries(Object.keys(defaults).map((k) => [k, v[k]])),
         series: v.series,
         speech: s.speech,
+        storyVoice: s.storyVoice,
+        lessonStart: s.lessonStart,
         speaker: s.speaker,
         // Preview the already resolved speaker, including Auto hosts from the full plan.
         characters: actorFor(v, s) ?? "Off",
@@ -272,7 +281,18 @@ function Listen({ v, s, set }) {
           </Button>
         )}
       </div>
-      {v.castVoices && v.characters !== "Off" && (
+      {illustrated(v) && (
+        <p>
+          Voice ·{" "}
+          {v.castVoices &&
+          v.format !== "Narrator" &&
+          s.storyVoice &&
+          s.storyVoice !== "Auto"
+            ? s.storyVoice
+            : v.voice + " narrator"}
+        </p>
+      )}
+      {v.castVoices && actorFor(v, s) && (
         <p>
           Voice · {actorFor(v, s)} · {acting[actorFor(v, s)]?.direction}
         </p>
@@ -424,7 +444,9 @@ function PlaybackOptions({ v, set }) {
   return (
     <>
       <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
-        Original background audio
+        {[1, 3].includes(v.series)
+          ? "Background music and scene sounds"
+          : "Original background audio"}
       </CheckBox>
       <CheckBox value={v.draft} set={(draft) => set({ ...v, draft })}>
         Fast preview at 540p
@@ -465,13 +487,25 @@ function Options({ v, set, editor = false, creating = false }) {
           k="characters"
           options={["Auto", "Off", ...portraitNames]}
         />
-        {v.characters !== "Off" && <SupportingPicker v={v} set={set} />}
-        {!editor && !v.audio && (!v.castVoices || v.characters === "Off") && (
-          <VoiceControls v={v} set={set} />
+        {!illustrated(v) && v.characters !== "Off" && (
+          <SupportingPicker v={v} set={set} />
         )}
+        {!editor &&
+          !v.audio &&
+          (illustrated(v) || !v.castVoices || v.characters === "Off") && (
+            <VoiceControls v={v} set={set} />
+          )}
       </div>
-      {v.characters === "Off" ? (
-        <p>No story characters. The Bull sign-off stays.</p>
+      {illustrated(v) ? (
+        <p>
+          Illustrations replace market presenters. Choose the narrator above and
+          adjust individual story voices in Scenes.
+        </p>
+      ) : v.characters === "Off" ? (
+        <p>
+          No market presenters.
+          {v.series === 0 ? " Market Wrap keeps the Bull sign-off." : ""}
+        </p>
       ) : (
         v.supporting === "Off" && (
           <p>
@@ -479,15 +513,17 @@ function Options({ v, set, editor = false, creating = false }) {
           </p>
         )
       )}
-      {v.characters !== "Off" && !v.audio && (
+      {(v.characters !== "Off" || illustrated(v)) && !v.audio && (
         <CheckBox
           value={v.castVoices}
           set={(castVoices) => set({ ...v, castVoices })}
         >
-          Use character voices
+          {illustrated(v) ? "Use story voices" : "Use character voices"}
         </CheckBox>
       )}
-      {v.characters !== "Off" && <CastPicker v={v} set={set} />}
+      {!illustrated(v) && v.characters !== "Off" && (
+        <CastPicker v={v} set={set} />
+      )}
       {creating &&
         v.series != null &&
         !v.audio &&
@@ -499,6 +535,7 @@ function Options({ v, set, editor = false, creating = false }) {
           <summary>Playback &amp; voice options</summary>
           {editor &&
             !v.audio &&
+            !illustrated(v) &&
             v.format !== "Narrator" &&
             v.supporting !== "Off" && (
               <p>
@@ -510,10 +547,10 @@ function Options({ v, set, editor = false, creating = false }) {
             )}
           {editor && (
             <p>
-              Every Reel ends with the Bull’s {signoffFrames / 30}-second
-              sign-off and the {outroFrames / 30}-second Terminal365 animation,
-              even when story characters are off. Auto and Paper end in light
-              mode. Midnight ends in dark mode.
+              Only Market Wrap includes the Bull’s {signoffFrames / 30}-second
+              sign-off. Every video closes with the {outroFrames / 30}-second
+              Terminal365 animation. Auto and Paper end in light mode. Midnight
+              ends in dark mode.
             </p>
           )}
           <PlaybackOptions v={v} set={set} />
@@ -1092,7 +1129,11 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
   };
   const upload = (visual: boolean) => (
     <label>
-      {visual ? "Screenshots · PNG or JPG" : "Voiceover · WAV or MP3"}
+      {visual
+        ? v.series === 1
+          ? "Story pictures · PNG or JPG"
+          : "Screenshots · PNG or JPG"
+        : "Voiceover · WAV or MP3"}
       <input
         type="file"
         multiple={visual}
@@ -1104,9 +1145,7 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
           if (!files.length) return;
           action(async () => {
             if (visual && pictures.length + files.length > 120)
-              throw Error(
-                "A Reel supports up to 120 scenes. Choose fewer screenshots.",
-              );
+              throw Error("Choose up to 120 images.");
             try {
               for (const [i, file] of files.entries()) {
                 reportUpload(
@@ -1116,7 +1155,7 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
                 );
                 const f = new FormData();
                 f.append("file", file);
-                const r = await api("upload", f);
+                const r = await api("upload?series=" + v.series, f);
                 if (r.visual !== visual)
                   throw Error("Wrong media type for " + file.name);
                 set((current) =>
@@ -1213,7 +1252,7 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
             <div className="angle">
               <Lightbulb /> {guide.focus}
               {v.series === 1 &&
-                " Up to five minutes stays one episode. Longer stories return all parts together."}
+                " Tell one complete story at its natural length."}
             </div>
             <Field
               {...field}
@@ -1315,7 +1354,10 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
             <details
               open={v.series === 2 || Boolean(v.audio || pictures.length)}
             >
-              <summary>Screenshots &amp; recorded voiceover</summary>
+              <summary>
+                {v.series === 1 ? "Story pictures" : "Screenshots"} &amp;
+                recorded voiceover
+              </summary>
               <div className="grid">
                 {upload(true)}
                 {upload(false)}
@@ -1372,9 +1414,8 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
                 </ol>
               )}
               <p>
-                Recordings play at their original pace. Leave{" "}
-                {endingFrames / 30} seconds for the ending within the
-                five-minute maximum.
+                Recordings play at their original pace. Studio adds{" "}
+                {endingFor(v.series) / 30} seconds for the ending.
               </p>
             </details>
           </section>
@@ -1387,19 +1428,25 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
             <div>
               <Timer />
               <strong>Automatic length</strong>
-              <b>5 min max</b>
+              <b>{v.series === 1 ? "No time limit" : "5 min max"}</b>
             </div>
             <p>
-              {v.audio
-                ? "Your recording sets the timing."
-                : v.series !== 0
-                  ? "Each video opens with the topic and what you’ll learn. Long scripts can become numbered videos, each up to five minutes."
-                  : "The script sets the length. Each shot follows the spoken line."}{" "}
-              The maximum includes the {endingFrames / 30}-second Bull and logo
-              ending.
+              {v.series === 1
+                ? "One complete story, timed to the narration. Auto uses illustrated scenes and story voices."
+                : v.audio
+                  ? "Your recording sets the timing."
+                  : "Each shot follows the spoken line."}{" "}
+              {v.series === 0
+                ? "Includes the Bull sign-off and Terminal365 animation (6.1s)."
+                : "Ends with the Terminal365 animation (2.7s)."}
             </p>
           </div>
           <Options {...field} creating />
+          {[1, 3].includes(v.series) && (
+            <CheckBox value={v.music} set={(music) => set({ ...v, music })}>
+              Background music and scene sounds
+            </CheckBox>
+          )}
           <p className="generate-note">
             {missing ||
               "Codex will use your notes and attached screenshots to write the script. It may check public sources."}
@@ -1679,7 +1726,12 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
           <small>
             {p.label} / {p.status}
           </small>
-          <h1>{p.topic || plan?.scenes[0]?.title || "Untitled Reel"}</h1>
+          <h1>
+            {p.preview?.title ||
+              p.topic ||
+              plan?.scenes[0]?.title ||
+              (db.busy === p.id ? "Creating your Reel" : "Untitled Reel")}
+          </h1>
         </div>
         <Button onClick={() => create(p.series, p)}>Reuse brief</Button>
       </div>
@@ -1697,23 +1749,10 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
         </div>
       )}
       {db.busy === p.id ? (
-        <section>
-          <h2>{p.stage}</h2>
-          <progress
-            value={p.total ? p.current : undefined}
-            max={p.total || 1}
-          />
-          <p>
-            {p.total
-              ? p.current + " of " + p.total
-              : "Waiting for a validated result…"}
-          </p>
-          <Button onClick={act("cancel")}>
-            <Pause /> Stop and save
-          </Button>
-        </section>
+        <ProductionConsole p={p} onStop={act("cancel")} pending={pending} />
       ) : (
         <>
+          <RunHistory run={p.productionLog} />
           {p.missingVideo && (
             <p className="alert">
               Video file missing. Use Render edits to recreate it from the saved
@@ -1806,6 +1845,9 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                                 p.output.times[j].start;
                           }}
                         >
+                          {v.series === 1 && scene.lessonStart && (
+                            <b className="khabar-index">Lesson</b>
+                          )}
                           {v.series === 0 && scene.storyStart && (
                             <b className="khabar-index">
                               Khabar {scene.storyNumber}
@@ -1845,9 +1887,10 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                     )}
                     <p>{s.direction}</p>
                     <div className="grid">
-                      {(!v.castVoices || v.characters === "Off" || v.audio) && (
-                        <VoiceControls v={v} set={V} />
-                      )}
+                      {(illustrated(v) ||
+                        !v.castVoices ||
+                        v.characters === "Off" ||
+                        v.audio) && <VoiceControls v={v} set={V} />}
                       {!v.audio && <p>{delivery[v.series].tone}</p>}
                     </div>
                     <div className="grid">
@@ -1862,58 +1905,60 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                       placeholder="Episode 1"
                       maxLength={20}
                     />
-                    {s.kind === "dial" && v.characters !== "Off" && (
-                      <>
-                        <Field
-                          v={{
-                            ...s,
-                            character:
-                              shot.announcement && s.character !== "Hide"
-                                ? "Auto"
-                                : choices.includes(s.character)
-                                  ? portraitNames.includes(s.character)
-                                    ? actorFor({ ...v, plan }, s)
-                                    : s.character
-                                  : "Auto",
-                          }}
-                          set={(next) =>
-                            set(
-                              portraitNames.includes(v.characters) &&
-                                portraitNames.includes(next.character)
-                                ? {
-                                    ...next,
-                                    speaker:
-                                      next.character === v.characters
-                                        ? "Host"
-                                        : "Guest",
-                                  }
-                                : next,
-                            )
-                          }
-                          label="Character in this scene"
-                          k="character"
-                          options={
-                            shot.announcement ? ["Auto", "Hide"] : choices
-                          }
-                        />
-                        <Field
-                          v={{ ...s, intent: direction(s.intent) ?? "Auto" }}
-                          set={set}
-                          label="Acting direction"
-                          k="intent"
-                          options={intentions}
-                        />
-                        <p>
-                          On screen ·{" "}
-                          {castFor({ ...v, plan }, shot, i)
-                            ? actorFor({ ...v, plan }, shot) +
-                              " · " +
-                              intentFor(shot)
-                            : "No character"}
-                        </p>
-                      </>
-                    )}
-                    {dialogue(v) && !shot.announcement && (
+                    {!illustrated(v) &&
+                      s.kind === "dial" &&
+                      v.characters !== "Off" && (
+                        <>
+                          <Field
+                            v={{
+                              ...s,
+                              character:
+                                shot.announcement && s.character !== "Hide"
+                                  ? "Auto"
+                                  : choices.includes(s.character)
+                                    ? portraitNames.includes(s.character)
+                                      ? actorFor({ ...v, plan }, s)
+                                      : s.character
+                                    : "Auto",
+                            }}
+                            set={(next) =>
+                              set(
+                                portraitNames.includes(v.characters) &&
+                                  portraitNames.includes(next.character)
+                                  ? {
+                                      ...next,
+                                      speaker:
+                                        next.character === v.characters
+                                          ? "Host"
+                                          : "Guest",
+                                    }
+                                  : next,
+                              )
+                            }
+                            label="Character in this scene"
+                            k="character"
+                            options={
+                              shot.announcement ? ["Auto", "Hide"] : choices
+                            }
+                          />
+                          <Field
+                            v={{ ...s, intent: direction(s.intent) ?? "Auto" }}
+                            set={set}
+                            label="Acting direction"
+                            k="intent"
+                            options={intentions}
+                          />
+                          <p>
+                            On screen ·{" "}
+                            {castFor({ ...v, plan }, shot, i)
+                              ? actorFor({ ...v, plan }, shot) +
+                                " · " +
+                                intentFor(shot)
+                              : "No character"}
+                          </p>
+                        </>
+                      )}
+                    {!illustrated(v) && dialogue(v) && !shot.announcement && (
                       <Field
                         v={{ ...s, speaker: s.speaker ?? "Auto" }}
                         set={(next) =>
@@ -1929,6 +1974,39 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                         }
                         k="speaker"
                         options={["Auto", "Host", "Guest"]}
+                      />
+                    )}
+                    {v.series === 1 &&
+                      !v.audio &&
+                      v.castVoices &&
+                      v.format !== "Narrator" && (
+                        <Field
+                          label="Story voice"
+                          v={{ ...s, storyVoice: s.storyVoice ?? "Auto" }}
+                          set={set}
+                          k="storyVoice"
+                          options={storyVoices}
+                        />
+                      )}
+                    {s.kind === "illustration" &&
+                      ["Home", "Beach", "Office", "City"].includes(
+                        locationFor(s),
+                      ) && (
+                        <Field
+                          label="People in the illustration"
+                          v={{ ...s, people: s.people ?? "Auto" }}
+                          set={set}
+                          k="people"
+                          options={storyPeople}
+                        />
+                      )}
+                    {s.kind === "illustration" && (
+                      <Field
+                        label="Illustrated setting"
+                        v={{ ...s, location: s.location ?? "Auto" }}
+                        set={set}
+                        k="location"
+                        options={settingsForStory}
                       />
                     )}
                     {!v.audio && (
@@ -1960,6 +2038,8 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                           actorFor({ ...v, plan }, shot),
                           shot.announcement,
                           s.speaker,
+                          s.storyVoice,
+                          s.lessonStart,
                           s.reading,
                           s.speech,
                           s.caption,
@@ -1997,6 +2077,8 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                         k="kind"
                         options={[
                           "dial",
+                          ...(v.series === 3 ? ["clue"] : []),
+                          "illustration",
                           "bars",
                           "timeline",
                           "split",
@@ -2019,7 +2101,9 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                     {s.kind === "demo" && screenshots(p).length > 0 && (
                       <div className="demo-choice">
                         <label>
-                          Screenshot for this scene
+                          {v.series === 1
+                            ? "Picture for this scene"
+                            : "Screenshot for this scene"}
                           <select
                             value={s.screenshot ?? 1}
                             onChange={(e) =>
@@ -2257,7 +2341,9 @@ function Editor({ p, open, create, update, action, pending, copy, db }) {
                       label="Instagram caption"
                       rows={5}
                     />
-                    {(!p.audio || p.output?.logoStart != null) && (
+                    {(!p.audio ||
+                      (p.output?.logoStart != null &&
+                        p.output.bull !== false)) && (
                       <p>
                         Copy caption includes “
                         {p.audio ? outroDisclosure : disclosure}” Keep this line

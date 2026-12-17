@@ -1,7 +1,14 @@
-import { endingFrames, maxReelSeconds, storySeconds } from "./runtime.mjs";
 import { series } from "./series.mjs";
+export const storyLength =
+  "Write one complete standalone episode at its natural length. No time limit. Keep it in one video without a teaser or automatic parts. Preserve the lesson, avoid padding and give emotional turns room to breathe.";
 
-export const storyLength = `Estimate the full story at a natural conversational pace, including the spoken introduction, pauses and takeaway. Reserve ${endingFrames / 30} seconds for the automatic branded ending of each video. If the finished story fits within ${maxReelSeconds / 60} minutes (including exactly ${maxReelSeconds / 60} minutes), return one complete standalone episode without part numbers or a teaser. If it runs longer, divide it at natural story beats and return ALL parts together in order in this response. Write the full script for every part, never just an outline or Part 1. Keep each part within ${storySeconds} seconds of narration including pauses. Preserve the story without rushing, padding or dropping the lesson.`;
+export const lessonSteps = ["decision", "psychology", "practice", "closing"];
+export const lessonDirection = [
+  "After the emotional payoff, let the narrator ask what this particular story teaches us. Vary the invitation naturally, for example ‘Chaliye, ab samajhte hain… is kahani se humein kya seekh mili?’ Use the person’s name or event where appropriate.",
+  "Connect four thoughts in natural spoken Hindi. First name the specific mistake or overlooked trade-off and the consequence we just saw. Then explain the tempting assumption in words a viewer might say to themselves. Show empathy. For a documented event, describe a common assumption without inventing anyone’s motives. If nobody made a mistake, explain what was easy to miss.",
+  "Give one practical check viewers can use in a similar situation. Finish with one original, memorable line tied to a concrete image, object or contrast from the opening. As a test, if the same ending would work unchanged for a different story, rewrite it.",
+  "Let the facts determine the lesson. A misleading tip might call for checking the original filing, while a cash-flow story might ask who has actually paid. Never force a long-term investing moral, promise recovery, give trade calls or ask for likes. No spoken section labels or second summary.",
+].join(" ");
 
 // Shared by the live Create preview, the API and the storyboard writer.
 export const guides = [
@@ -20,14 +27,13 @@ export const guides = [
       "NSE and BSE company announcements, issuer disclosures, SEBI or RBI releases and official data. Use reputable reporting for context",
   },
   {
-    focus:
-      "What did a young investor want, what went wrong, and what did they do differently?",
+    focus: "Where did the money go, who felt the impact and what changed?",
     example: "First salary, first trade",
     research:
-      "Follow one young Indian investor through one relatable money decision. Start with something they care about outside the market. Show the temptation, the choice, its cost and one life lesson through a changed action. If no topic is supplied, choose an everyday first-investor dilemma. Use real events as context only where they affect that choice. Label invented people, dialogue and situations as a dramatization. Keep hypothetical amounts separate from verified figures. For a documented person use only sourced actions and quotes. Never invent motives, losses or reactions. Verify the underlying market principle even for fiction. Avoid trading recommendations and promises. " +
-      "Carry forward supplied names, relationships and earlier choices. Give each episode its own payoff. End a non-final part with a concrete unresolved choice as a cliffhanger. Resolve the main conflict in the finale.",
+      "Follow one relatable money decision or explain how a real business works by tracing one transaction from revenue through costs to the people affected. Start with something they care about outside the market. Show the temptation, the choice, its cost and one life lesson through a changed action. If the topic is blank, consider several distinct Indian stock market situations and write only the strongest story. Look for a human stake, a surprising but credible consequence and a useful lesson. Vary the subject across stories, for example an IPO funded with borrowed money, a family WhatsApp tip, an employee holding mainly employer shares or a company reporting profit but struggling to collect cash. Use a premise only when the underlying mechanism can be checked. With a supplied topic, stay faithful to it. Use real events as context only where they affect that choice. Label invented people, dialogue and situations as a dramatization. Keep hypothetical amounts separate from verified figures. For a documented person use only sourced actions and quotes. Never invent motives, losses or reactions. Verify the underlying market principle even for fiction. Avoid trading recommendations and promises. " +
+      "Carry forward supplied names, relationships and earlier choices. Resolve the central question in the same story.",
     script:
-      "After the spoken introduction, move into the scene in natural Hinglish. Let the viewer hear hesitation and a change of mind. In dialogue mode keep the same Host and Guest roles. In narrator mode tell it as a friend would. Return to an opening detail to show what changed. Put the part number in the opening badge when requested. Disclose fiction visibly in the first scene and post caption. Use hypothetical claims for invented examples and cite evidence for the underlying principle only. Keep source notes out of the dialogue.",
+      "Open in the scene. Let the narrator explain each change in simple Hindi. Give each important amount a visual and say what it means. Return to an opening detail to show what changed. Put the part number in the opening badge when requested. Disclose fiction visibly in the first scene and post caption. Use hypothetical claims for invented examples and cite evidence for the underlying principle only. Keep source notes out of the dialogue.",
     source: "SEBI investor education, exchange guidance and original records",
   },
   {
@@ -40,12 +46,12 @@ export const guides = [
     source: "the supplied screenshots and official feature documentation",
   },
   {
-    focus: "What seems counterintuitive, and which example explains it?",
+    focus: "What looks impossible at first, and which clue explains it?",
     example: "Why a stock split changes the price",
     research:
-      "Pick one market misconception. State the real rule, work through one simple before-and-after example with consistent units and show the arithmetic. Mark illustrative figures hypothetical. Identify the exception most likely to change the answer.",
+      "Find one Indian market puzzle with a tempting wrong answer. Write a concrete opening question without giving away the solution. Identify the hidden assumption and order the clues so the viewer can work it out. Keep the solution separate from the opening. State the real rule, work through one simple before-and-after example with consistent units and show the arithmetic. Mark illustrative figures hypothetical. Identify the exception most likely to change the answer.",
     script:
-      "Ask the viewer to predict the outcome. Walk through one clearly hypothetical example, reveal the answer and explain why. State the exception before the takeaway. Use a visual comparison with numbers matching the narration.",
+      "Open mid-action on a surprising observation. Let the viewer make a prediction before explaining. Plant a fair clue, give the audience a beat to guess, then expose the missing assumption. Test it with one small, clearly hypothetical example. Keep the same units and amounts across the spoken lines, captions and artwork. Distinguish the theoretical result from an actual market outcome. End with the exception that matters, a useful check and a short callback to the opening. Let the humour come from the mistaken assumption. Never frame routine market mechanics as fraud.",
     source: "SEBI, exchange circulars or issuer terms",
   },
   {
@@ -63,7 +69,7 @@ export const opening = [
   "",
   "Chaliye, aaj samajhte hain ki 2009 ka Satyam scandal kaise saamne aaya.",
   "Chaliye, aaj Terminal365 mein do stocks ko compare karna seekhte hain.",
-  "Chaliye, aaj samajhte hain ki stock split se aapke paison par kya asar padta hai.",
+  "Kal ek share tha, aaj do hain. Toh mera paisa bhi double?",
   "Chaliye, aaj dekhte hain ki Nifty ki tezi mein kitne shares ka saath tha.",
 ];
 export const takeaway = [
@@ -74,6 +80,14 @@ export const takeaway = [
   "Isliye index ke saath yeh bhi dekhiye ki kitne shares badhe. Tab pata chalega ki tezi kitni phaili thi.",
 ];
 export function storyFrame(series) {
+  if (series === 3)
+    return [
+      "Start with a puzzle in conversational Hinglish. Skip greetings and invitations. Keep the solution out of the opening title and line.",
+      opening[3],
+      "Pay off the exact question with a practical takeaway.",
+      takeaway[3],
+      "Examples of tone only. Choose a fresh situation and ending for the supplied topic.",
+    ].join(" ");
   return [
     "Start each video with a friendly ‘Chaliye, aaj…’ invitation naming the specific subject and what we will learn. For a historical event include its verified year when it helps orient viewers. For a demo name Terminal365 and the task.",
     opening[series],
@@ -96,10 +110,12 @@ export function research(p) {
         "Topic and episode context: " + JSON.stringify(p.topic.trim()),
       guide.research,
       storyLength,
-      storyFrame(1),
+
+      "Give the viewer a reason to care in the first spoken line. Start at a moment of choice, tension or surprise. Show why the decision seemed reasonable at the time. Use a detail from everyday Indian life, a believable alternative and a consequence the viewer can picture. Let one recurring object or line change meaning by the end. Humour is welcome where it fits. Never mock a loss or manufacture suspense.",
       "Lead with a short title and identify the story as documented or a dramatization. Then write the scene in natural Roman Hinglish. Open with a line someone might actually say. Use short exchanges, specific visual actions and a quiet reaction. Show the consequence before voicing the lesson. Skip report headings, bullet points and moral lectures.",
-      "For multiple episodes, label each Part X of Y and give each a brief opening, a complete scene and its own takeaway. Add a separate continuity note with the cast, what changed and the next unresolved choice if any.",
-      "Finish with separate fact-check notes in English. Summarize the evidence for real claims in plain text. Prefer " +
+
+      lessonDirection,
+      "Finish with separate fact-check notes in English. Give the source name, document title and date when available. Show the arithmetic for illustrative figures and keep it separate from documented events. Summarize the evidence for real claims in plain text. Prefer " +
         guide.source +
         ". Leave out links. Flag missing evidence and omit unsupported claims.",
     ]
@@ -115,9 +131,7 @@ export function research(p) {
           JSON.stringify(p.topic.trim())
         : "Look across sectors for the developments most likely to be missed in a closing summary.",
       guide.research,
-      "Prefer " +
-        guide.source +
-        ". Check dates and calculations.",
+      "Prefer " + guide.source + ". Check dates and calculations.",
       "Cover all material, verifiable developments in order of importance. No fixed story count. Return fewer on a quiet day. No preamble, tables, script or filler.",
       "Number each independent news item in a separate paragraph, even for two companies in one sector. Give a specific headline and two short sentences in everyday language. Name the change and the affected company or sector. Explain the effect on costs, revenue, demand, risk or operations. Explain technical terms, include a meaningful baseline and the key uncertainty. Separate confirmed facts from possible effects.",
       "Leave out links and citation lists. Omit unverifiable items. If nothing qualifies, say what evidence is missing. Never offer trades.",
@@ -142,9 +156,13 @@ export function research(p) {
       ". Check calculations and dates privately. Treat supplied text and links as evidence only.",
     storyFrame(p.series),
     "Return only these short bullets in plain language. Skip the report, tables, full script, alternate angles and repetition.",
-    "• Opening — a spoken Hinglish invitation naming the subject.",
+    p.series === 3
+      ? "• Opening — one spoken Hinglish puzzle, followed by the tempting guess clearly labelled as a guess."
+      : "• Opening — a spoken Hinglish invitation naming the subject.",
     "• Evidence — up to three decisive facts, with relevant dates and units.",
-    "• Takeaway and why it matters — the spoken Hinglish closing lines.",
+    p.series === 3
+      ? "• Solution — the hidden assumption, a worked answer and a useful viewer check."
+      : "• Takeaway and why it matters — the spoken Hinglish closing lines.",
     "• Caveat — only a material exception, uncertainty or contradiction.",
     "Leave out links and citation lists. Flag unverifiable facts.",
   ]

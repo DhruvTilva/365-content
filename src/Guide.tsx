@@ -26,7 +26,7 @@ const lessons = [
       "Reports the day’s biggest news",
       "Explains the impact on businesses",
     ],
-    why: "Pick Market Reporter for a daily wrap. The host announces each story number. In Scenes, check Start new khabar only when the news changes.",
+    why: "Auto uses Market Reporter for a daily wrap. The host announces each story number. In Scenes, check Start new khabar only when the news changes.",
     hook: "Aaj ki khabar number 1. Fuel mehenga hua. Ab bill kaun bharega?",
     figure: (
       <div className="guide-chain">
@@ -44,25 +44,25 @@ const lessons = [
     icon: BookOpen,
     aim: "Turn a money mistake into a story.",
     input:
-      "Try “First salary, first trade” in Topic. Stories up to five minutes stay in one episode. Longer stories return all parts together.",
+      "Try “First salary, first trade” in Topic. One continuous video follows the story at its natural pace.",
     instructions:
-      "Introduce the person and their dilemma in one line, then move into everyday Hinglish dialogue. Show what the decision costs and what changes next. Label invented scenes as a dramatization. Leave a question open only if another part follows.",
-    setup: ["Midnight", "Dialogue", "Auto", "Relaxed"],
+      "Open inside the action. Follow the money through real places, show the cost of a choice and return to the opening detail. Give each person a consistent voice. Label invented scenes as a dramatization. After the payoff, explain the choice, why it felt tempting and what the viewer can check next time. Close with a line that brings back the opening image.",
+    setup: ["Midnight", "Auto", "Auto", "Conversational"],
     roles: ["Faces a tempting shortcut", "Asks one honest question"],
-    why: "Keep the same pair across episodes. Give the young investor the last word.",
-    hook: "Chaliye, aaj dekhte hain Riya ne rent ke paise invest kiye toh kya hua.",
+    why: "Auto uses illustrations. In Scenes, choose a setting and a voice for each speaker. Choose Narrator for one voice throughout.",
+    hook: "Kal rent dena hai. Riya ke paise abhi bhi shares mein hain.",
     figure: (
       <div className="guide-timeline">
         {["First salary", "Rent comes due", "A new habit"].map((v, i) => (
           <div key={v}>
-            <b>Part {i + 1}</b>
+            <b>Beat {i + 1}</b>
             {v}
           </div>
         ))}
       </div>
     ),
     caption:
-      "Dramatization · Toh Riya ne kya seekha? Agli salary aate hi usne pehle rent ke paise alag rakhe.",
+      "Dramatization · Riya ki kahani se humein kya seekh mili? Usne rent ke paise shares mein laga diye. Socha, thoda profit kama ke nikaal loongi. Pehle poochhiye, agar bhaav gira toh rent kaise bharunga? Makaan maalik ko tareekh di thi. Bazaar ne koi tareekh nahi di thi.",
   },
   {
     icon: MousePointerClick,
@@ -94,11 +94,11 @@ const lessons = [
     input:
       "Write the question in Topic. Add the rule, a reliable source and a small example with units that viewers can check mentally.",
     instructions:
-      "Let the guest ask a beginner’s question and the host answer in friendly Hinglish. Show the maths before the punchline. Label sample numbers as illustrative.",
+      "Start with a surprising question. Give the guest a believable wrong guess, uncover the missing clue and let them solve it. Mark sample numbers as illustrative. Finish with a playful callback.",
     setup: ["Auto", "Dialogue", "Auto", "Conversational"],
     roles: ["Explains the maths", "Asks what viewers are thinking"],
-    why: "Use Dialogue for a question and answer. For a playful debate, pick Bull Bhai as host and Bear Bhai as support.",
-    hook: "Chaliye, aaj samajhte hain ki stock split se aapke paison par kya asar padta hai.",
+    why: "Use Dialogue for a playful debate or Narrator to let the viewer solve it. Choose clue under Motion and Reveal under Line delivery to uncover the answer.",
+    hook: "Kal ek share tha, aaj do hain. Toh mera paisa bhi double?",
     figure: (
       <div className="guide-split">
         <div>
@@ -118,8 +118,8 @@ const lessons = [
     instructions:
       "Contrast the headline with one overlooked figure. Show both periods on the same scale. Explain why the difference matters and give one alternative explanation.",
     setup: ["Paper", "Narrator", "Auto", "Conversational"],
-    roles: ["Compares the figures", "Finds clues in the footnotes"],
-    why: "Use one voice for both figures. Keep the chart visible while the speaker explains the gap.",
+    roles: ["Finds clues in the footnotes", "Compares the figures"],
+    why: "Auto chooses Market Detective for clues or The Analyst for earnings. Use one voice for both figures. Keep the chart visible while the speaker explains the gap.",
     hook: "Chaliye, aaj dekhte hain ki profit badhne ke baad bhi cash flow kyun gira.",
     figure: (
       <div className="guide-bars">
@@ -153,7 +153,10 @@ export default function Guide({
   const lesson = lessons[selected];
   const [style, format, characters, pace] = lesson.setup;
   const castVoices = true;
-  const pair = suggestedCast({ series: selected });
+  const pair =
+    selected === 1
+      ? ["Story lead", "Supporting voice"]
+      : suggestedCast({ series: selected });
   return (
     <div className="guide">
       <div className="title">
@@ -216,8 +219,8 @@ export default function Guide({
               "Story format",
               "Primary host",
               "Speaking pace",
-              "Character voices",
-              "Supporting characters",
+              selected === 1 ? "Story voices" : "Character voices",
+              ...(selected === 1 ? [] : ["Supporting characters"]),
             ].map((label, i) => (
               <div key={label}>
                 <dt>{label}</dt>
@@ -273,7 +276,8 @@ export default function Guide({
           <b>When should a face appear?</b>
           <p>
             Set support to Off for a solo host. Set the host to Off for a
-            character-free story. The Bull sign-off stays. The same voice can
+            presenter-free story. Only Market Wrap includes the Bull sign-off.
+            All videos end with the Terminal365 logo. The same voice can
             continue over charts and screenshots. In Scenes, choose Hide to
             clear the shot.
           </p>
@@ -293,7 +297,7 @@ export default function Guide({
             "Earnings or quarterly results",
             "FOMO or overtrading",
           ].map((topic) => {
-            const [host] = suggestedCast({ series: 0, topic });
+            const [host] = suggestedCast({ series: 3, topic });
             return (
               <div key={topic}>
                 <CastPortrait name={host} />

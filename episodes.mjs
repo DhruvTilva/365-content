@@ -1,7 +1,35 @@
+import { lessonSteps } from "./research.mjs";
 import { randomUUID } from "node:crypto";
 import { brief, checkSteps, plan, validate } from "./creative.mjs";
 
-export async function generateDraft(request, write, signal, progress) {
+// Check generated scripts only. Never append speech to a supplied recording.
+export function hasClosingLesson(scenes) {
+  if (!Array.isArray(scenes)) return false;
+  const start = scenes.findIndex((s) => s?.lessonStart === true);
+  if (start < 1 || !/सीख|सबक/.test(scenes[start].speech)) return false;
+  if (scenes.slice(0, start + 1).some((s) => s?.lessonStep)) return false;
+  let current = -1;
+  for (const scene of scenes.slice(start + 1)) {
+    if (
+      scene?.lessonStart ||
+      typeof scene?.speech !== "string" ||
+      !scene.speech.trim()
+    )
+      return false;
+    const step = lessonSteps.indexOf(scene.lessonStep);
+    if (
+      step < 0 ||
+      step < current ||
+      step > current + 1 ||
+      current === lessonSteps.length - 1
+    )
+      return false;
+    current = step;
+  }
+  return current === lessonSteps.length - 1;
+}
+
+export async function generateDraft(request, write, signal, progress, project) {
   let feedback = "";
   for (;;) {
     signal.throwIfAborted();
@@ -22,14 +50,24 @@ export async function generateDraft(request, write, signal, progress) {
           (path[1] ?? "claims"),
       );
     });
+    const missingLesson =
+      project?.series === 1 &&
+      !project.audio &&
+      parts.some((part) => !hasClosingLesson(part?.scenes));
+    if (missingLesson)
+      errors.unshift(
+        "Missing closing lesson. After the story, mark one spoken question about the सीख or सबक with lessonStart:true. After the question, include all four lessonStep values in order: decision, psychology, practice, closing. Use one final closing line specific to the story.",
+      );
     if (!errors.length) return result;
     if (feedback)
       throw Error(
-        "The writer still returned incomplete claim details after one automatic retry. " +
+        "The storyboard is incomplete after one automatic retry. " +
           errors[0] +
           ". Check the supporting details in the research notes, then retry.",
       );
-    progress("Rechecking claims");
+    progress(
+      missingLesson ? "Rechecking the closing lesson" : "Rechecking claims",
+    );
     feedback =
       "Regenerate the complete storyboard. The last draft failed these checks: " +
       errors.slice(0, 12).join(" | ") +
@@ -37,7 +75,14 @@ export async function generateDraft(request, write, signal, progress) {
   }
 }
 
-export function checkOpening(first, i) {
+export function checkOpening(first, i, series) {
+  if (
+    series === 3 &&
+    first?.intro === true &&
+    ["Guest", "Host"].includes(first.speaker) &&
+    ["dial", "clue"].includes(first.kind)
+  )
+    return;
   if (
     first?.intro !== true ||
     first.speaker !== "Host" ||
@@ -69,7 +114,8 @@ export function episodes(p, result, requireSplit = false) {
   const ids = plans.map((_, i) => (i ? randomUUID() : p.id));
   const jobs = plans.map((input, i) => {
     const first = input?.scenes?.[0];
-    if (p.series !== 0 && !p.audio) checkOpening(first, i);
+    if (![0, 1].includes(p.series) && !p.audio)
+      checkOpening(first, i, p.series);
     const plan = validate(p, input, { generated: !multiple });
     if (!multiple) {
       if (p.partIds) {

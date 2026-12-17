@@ -1,5 +1,5 @@
 import { acting } from "./cast.mjs";
-import { storySeconds, StoryTooLong } from "./runtime.mjs";
+import { budgetFor, StoryTooLong } from "./runtime.mjs";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -28,21 +28,47 @@ function readingFor(s) {
   if (/₹|%|रुपय|करोड़|लाख|परसेंट|प्रतिशत|दशमलव/.test(s.speech)) return "Numbers";
   return "Explain";
 }
+const storyProfiles = {
+  "Young man": ["M4", 1],
+  "Mature woman": ["F2", 0.94],
+  "Young woman": ["F5", 1],
+  "Mature man": ["M1", 0.95],
+  Friend: ["M3", 1.02],
+};
 export function lineFor(p, s) {
-  const actor =
-    p.castVoices && genders.includes(p.voice) && !p.audio
-      ? acting[actorFor(p, s)]
+  const role =
+    p.series === 1 &&
+    p.castVoices &&
+    p.format !== "Narrator" &&
+    genders.includes(p.voice) &&
+    !p.audio
+      ? storyProfiles[s.storyVoice]
       : null;
+  const actorName =
+    p.castVoices && genders.includes(p.voice) && !p.audio
+      ? actorFor(p, s)
+      : null;
+  const actor =
+    p.series === 3 && actorName === "Aam Investor"
+      ? { ...acting[actorName], voice: "M4", secondary: "M3", blend: 0.16 }
+      : acting[actorName];
   const mix = actor?.secondary ? [actor.secondary, actor.blend] : null;
-  const [voice, base] = actor
-      ? [actor.voice, actor.speed]
-      : guestLine(p, s)
-        ? p.voice === "Male"
-          ? ["inaya", 1]
-          : ["M4", 1.01]
-        : profile(p),
+  const [voice, base] =
+      role ??
+      (actor
+        ? [actor.voice, actor.speed]
+        : guestLine(p, s)
+          ? p.voice === "Male"
+            ? ["inaya", 1]
+            : ["M4", 1.01]
+          : profile(p)),
     speed =
-      !actor && genders.includes(p.voice) && !dialogue(p) && voice !== "inaya"
+      !actor &&
+      !role &&
+      p.series !== 1 &&
+      genders.includes(p.voice) &&
+      !dialogue(p) &&
+      voice !== "inaya"
         ? base * (rates[p.pace] ?? 1)
         : base,
     text = pronunciation(
@@ -142,19 +168,50 @@ export async function record(p, scenes, signal, progress = () => {}) {
 export const speakingRate = (p) =>
   p.audio
     ? 1
-    : p.castVoices && p.characters !== "Off" && genders.includes(p.voice)
+    : p.series === 1 && genders.includes(p.voice)
       ? (rates[p.pace] ?? 1)
-      : genders.includes(p.voice)
-        ? profile(p)[0] === "inaya"
-          ? 0.95 * (rates[p.pace] ?? 1)
-          : dialogue(p)
-            ? (rates[p.pace] ?? 1)
-            : 1
-        : (rates[p.pace] ?? 1) *
-          (p.voice === "inaya" ? 0.94 : p.voice === "M4" ? 0.925 : 1);
-export function timing(p, scenes, seconds) {
+      : p.castVoices && p.characters !== "Off" && genders.includes(p.voice)
+        ? (rates[p.pace] ?? 1)
+        : genders.includes(p.voice)
+          ? profile(p)[0] === "inaya"
+            ? 0.95 * (rates[p.pace] ?? 1)
+            : dialogue(p)
+              ? (rates[p.pace] ?? 1)
+              : 1
+          : (rates[p.pace] ?? 1) *
+            (p.voice === "inaya" ? 0.94 : p.voice === "M4" ? 0.925 : 1);
+// Only correct unusually fast or drawn-out takes. Short replies have too
+// little material for a reliable estimate. Work from expanded spoken words.
+export function lineRate(p, scene, seconds, text) {
   const rate = speakingRate(p);
-  const spoken = seconds.map((s) => s / rate);
+  if (p.audio || !text || !(seconds > 0)) return rate;
+  const words = text.match(/[\p{L}\p{M}\p{N}]+/gu)?.length ?? 0;
+  if (words < 5) return rate;
+  const figures = /रुपय|हज़?ार|करोड़|परसेंट|प्रतिशत|लाख|दशमलव|सौ/.test(text);
+  if (
+    ![1, 3].includes(p.series) &&
+    !dialogue(p) &&
+    !figures &&
+    readingFor(scene) !== "Numbers"
+  )
+    return rate;
+  const measured = words / seconds;
+  const reflective =
+    scene.lessonStart ||
+    ["Numbers", "Reveal"].includes(readingFor(scene)) ||
+    (figures && readingFor(scene) !== "Question");
+  const min = reflective ? 1.95 : 2.2,
+    max = reflective ? 2.95 : p.series === 3 ? 3.25 : 3.45;
+  const adjustment =
+    measured > max ? max / measured : measured < min ? min / measured : 1;
+  return Number((rate * Math.max(0.92, Math.min(1.06, adjustment))).toFixed(4));
+}
+export function timing(p, scenes, seconds, audio = []) {
+  const rate = speakingRate(p);
+  const rates = seconds.map((s, i) =>
+    lineRate(p, scenes[i], s, audio[i]?.text),
+  );
+  const spoken = seconds.map((s, i) => s / rates[i]);
   const defaultBeat = genders.includes(p.voice)
     ? delivery[p.series ?? 0].pause
     : 0.13;
@@ -162,6 +219,45 @@ export function timing(p, scenes, seconds) {
     const beat = p.castVoices
       ? (acting[actorFor(p, s)]?.beat ?? defaultBeat)
       : defaultBeat;
+    const following = scenes[i + 1];
+    if (
+      dialogue(p) &&
+      following &&
+      !following.storyStart &&
+      s.kind !== "clue" &&
+      following.kind !== "clue" &&
+      guestLine(p, s) !== guestLine(p, following) &&
+      !/…$/.test(s.speech.trim())
+    ) {
+      if (readingFor(following) === "Reveal") return 0.24;
+      return readingFor(s) === "Question" ? 0.12 : 0.085;
+    }
+    if (!p.audio && p.series === 3) {
+      const next = scenes[i + 1];
+      if (!next) return 0.34;
+      if (s.kind === "clue" && readingFor(s) === "Question") return 0.52;
+      if (next.kind === "clue" && readingFor(next) === "Reveal") return 0.38;
+      if (guestLine(p, s) !== guestLine(p, next)) return 0.14;
+      if (readingFor(s) === "Numbers") return 0.2;
+      if (readingFor(s) === "Question") return 0.25;
+      return readingFor(s) === "Reveal" ? 0.24 : 0.12;
+    }
+    if (!p.audio && p.series === 1) {
+      const next = scenes[i + 1];
+      if (!next) return Math.max(0.42, s.pauseAfter ?? 0);
+      if (next.lessonStart) return Math.max(0.55, s.pauseAfter ?? 0);
+      if (s.lessonStart) return Math.max(0.36, s.pauseAfter ?? 0);
+      if (s.pauseAfter != null) return s.pauseAfter;
+      if (/…$/.test(s.speech.trim())) return 0.36;
+      if (s.storyVoice !== next.storyVoice)
+        return readingFor(s) === "Question" ? 0.3 : 0.23;
+      if (
+        readingFor(s) === "Explain" &&
+        readingFor(next) === "Explain" &&
+        /[।.!]$/.test(s.speech.trim())
+      )
+        return 0.16;
+    }
     return p.audio
       ? 0
       : i === scenes.length - 1
@@ -197,6 +293,7 @@ export function timing(p, scenes, seconds) {
     throw Error(
       "Each shot needs at least one frame of audio. Check the recording and scene weights.",
     );
-  if (duration > storySeconds) throw new StoryTooLong(duration);
-  return { rate, counts, duration };
+  if (duration > budgetFor(p.series))
+    throw new StoryTooLong(duration, p.series);
+  return { rate, rates, counts, duration };
 }

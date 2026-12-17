@@ -1,3 +1,5 @@
+import { storyVoices } from "./story.mjs";
+import { productionRun } from "./production.mjs";
 import { episodes, checkOpening, generateDraft } from "./episodes.mjs";
 import { publicProfile, username } from "./dashboard.mjs";
 import { sharedLibrary } from "./shared.mjs";
@@ -5,7 +7,7 @@ import { screenshots } from "./screenshots.mjs";
 import { localLibrary, localVideo, reelExports } from "./library.mjs";
 import { thumbnail, videoThumbnail } from "./thumbnails.mjs";
 import { sceneCasts } from "./cast.mjs";
-import { storySeconds, StoryTooLong } from "./runtime.mjs";
+import { budgetFor, StoryTooLong } from "./runtime.mjs";
 import { seedDialogue } from "./tools/seed-dialogue.mjs";
 import Fastify from "fastify";
 import multipart from "@fastify/multipart";
@@ -27,7 +29,7 @@ import {
   blockers,
 } from "./creative.mjs";
 import { series, defaults, weights, genders, readings } from "./series.mjs";
-import { record, speakingRate } from "./voice.mjs";
+import { record, lineRate } from "./voice.mjs";
 import { render, ff, inspect } from "./render.mjs";
 const app = Fastify({ bodyLimit: 512000 }),
   port = Number(process.env.PORT || 3650),
@@ -132,7 +134,9 @@ function queue(p, action, index, imported) {
   if (action === "render" && !p.plan) throw Error("Import a storyboard first");
   const controller = new AbortController();
   const shareTarget = p.draft ? null : shared.capture();
-  busy = { id: p.id, controller };
+  const run = productionRun(action);
+  busy = { id: p.id, controller, run };
+  delete p.productionLog;
   Object.assign(p, {
     status: "Queued",
     action,
@@ -159,11 +163,13 @@ function queue(p, action, index, imported) {
     const finish = (job) => {
       exportReel(job);
       if (shareTarget) shared.finished(shareTarget, sharedProject(job));
+      run.add("Export", "Video saved for review");
       job.status = "Review";
       job.stage = "Completed";
       job.review = null;
     };
     const progress = (stage, current = 0, total = 0) => {
+      run.update(p, stage);
       busy.progress = { id: p.id, stage, current, total };
       if (stage !== p.stage) log(p, stage);
       else if (Date.now() - busy.lastSave < 1000) return;
@@ -172,7 +178,10 @@ function queue(p, action, index, imported) {
     };
     try {
       const signal = controller.signal;
-      const write = (text) => generate(text, screenshots(p), signal);
+      const write = (text) =>
+        generate(text, screenshots(p), signal, (text) =>
+          run.add("Codex", text),
+        );
       if (imported) {
         remaining = imported;
         busy.children = new Set(remaining.map((job) => job.id));
@@ -184,18 +193,22 @@ function queue(p, action, index, imported) {
         const result =
           p.action === "scene"
             ? await write(request)
-            : await generateDraft(request, write, signal, progress);
+            : await generateDraft(request, write, signal, progress, p);
         signal.throwIfAborted();
         if (p.action === "scene") {
           progress("Validating storyboard");
           const replacement = result.scenes?.[p.index];
           if (!replacement) throw Error("Requested scene missing");
           const next = structuredClone(p.plan);
+          if (p.series === 1) {
+            replacement.lessonStart = next.scenes[p.index].lessonStart;
+            replacement.lessonStep = next.scenes[p.index].lessonStep;
+          }
           if (p.series === 0)
             replacement.storyStart =
               next.scenes[p.index].storyStart ?? p.index === 0;
-          if (p.index === 0 && !p.audio && p.series !== 0)
-            checkOpening(replacement, 0);
+          if (p.index === 0 && !p.audio && ![0, 1].includes(p.series))
+            checkOpening(replacement, 0, p.series);
           next.scenes[p.index] = replacement;
           p.plan = validate(p, next);
         } else install(result);
@@ -211,7 +224,7 @@ function queue(p, action, index, imported) {
         // Replan only a fresh draft. Preserve recordings, imports and edits.
         if (!(e instanceof StoryTooLong) || p.audio || action !== "generate")
           throw e;
-        const split = p.series !== 0 && !p.batchId;
+        const split = ![0, 1].includes(p.series) && !p.batchId;
         p.action = "generate";
         progress(
           split
@@ -240,6 +253,7 @@ function queue(p, action, index, imported) {
         job.output = await render(
           job,
           (stage, current, total) => {
+            run.update(job, stage);
             busy.progress = {
               id: p.id,
               stage: job.topic + " · " + stage,
@@ -254,6 +268,12 @@ function queue(p, action, index, imported) {
         remaining.shift();
       }
     } catch (e) {
+      run.add(
+        "Studio",
+        controller.signal.aborted
+          ? "Stopped and saved"
+          : "Production interrupted",
+      );
       const failed = p.stage === "Completed" ? remaining[0] : p;
       for (const job of remaining) {
         job.status = "Paused";
@@ -272,6 +292,7 @@ function queue(p, action, index, imported) {
             "A later video is unfinished. Open " + failed.topic + " to resume.";
       }
     } finally {
+      p.productionLog = run.history();
       busy = null;
       store(p);
       log(p, p.status);
@@ -405,15 +426,18 @@ app.get("/api/projects/:id", async (req) => {
   }
   return present(p);
 });
-app.get(
-  "/api/progress",
-  async () => busy?.progress ?? { id: busy?.id, stage: "Queued" },
+app.get("/api/progress", async () =>
+  busy
+    ? { id: busy.id, stage: "Queued", ...busy.progress, ...busy.run.snapshot() }
+    : {},
 );
-const studioVersion = 15;
+const studioVersion = 21;
 app.get("/api/version", async () => String(studioVersion));
 app.get("/api/state", async (req) => ({
   studioVersion,
-  studioWorking: Boolean(busy || previewing || changingAccount || signIn?.pending),
+  studioWorking: Boolean(
+    busy || previewing || changingAccount || signIn?.pending,
+  ),
   projects: req.query.cards
     ? cards
         .all()
@@ -565,12 +589,12 @@ app.post("/api/upload", async (req) => {
   if (!png && !jpg && !wav && !mp3) throw Error("Use PNG, JPG, MP3 or WAV");
   const visual = png || jpg,
     id = randomUUID() + (visual ? ".png" : ".wav");
+  const limit = budgetFor(Number(req.query.series || 0));
   const args = visual
     ? ["-frames:v", "1", "-update", "1"]
     : [
         "-vn",
-        "-t",
-        String(Math.ceil(storySeconds) + 1),
+        ...(Number.isFinite(limit) ? ["-t", String(Math.ceil(limit) + 1)] : []),
         "-ar",
         "48000",
         "-ac",
@@ -607,14 +631,14 @@ app.post("/api/upload", async (req) => {
       (!visual && !Number.isFinite(Number(format.duration)))
     )
       throw Error();
-    if (!visual && Number(format.duration) > storySeconds)
+    if (!visual && Number(format.duration) > limit)
       throw new StoryTooLong(Number(format.duration));
   } catch (e) {
     fs.rmSync("data/" + id, { force: true });
     if (e instanceof StoryTooLong)
       throw Error(
         "Voiceover must fit within " +
-          storySeconds +
+          limit +
           " seconds to leave room for the branded ending.",
       );
     throw Error("Invalid media or file too long");
@@ -786,6 +810,8 @@ app.post("/api/voice-preview", async (req) => {
     .parse(req.body);
   const line = z
     .object({
+      storyVoice: z.enum(storyVoices).optional(),
+      lessonStart: z.boolean().optional(),
       character: z.enum(sceneCasts).optional(),
       reading: z.enum(readings).optional(),
       speaker: z.enum(["Auto", "Host", "Guest"]).optional(),
@@ -796,7 +822,12 @@ app.post("/api/voice-preview", async (req) => {
   previewing = true;
   try {
     const [a] = await record(p, [line], AbortSignal.timeout(150000));
-    const rate = speakingRate(p);
+    const rate = lineRate(
+      p,
+      line,
+      [1, 3].includes(p.series) ? Number(inspect(a.file).format.duration) : 0,
+      a.text,
+    );
     const name =
       createHash("sha256")
         .update(a.file + ":" + rate)
