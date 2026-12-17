@@ -431,7 +431,7 @@ app.get("/api/progress", async () =>
     ? { id: busy.id, stage: "Queued", ...busy.progress, ...busy.run.snapshot() }
     : {},
 );
-const studioVersion = 21;
+const studioVersion = 27;
 app.get("/api/version", async () => String(studioVersion));
 app.get("/api/state", async (req) => ({
   studioVersion,

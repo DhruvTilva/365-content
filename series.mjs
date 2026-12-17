@@ -56,7 +56,7 @@ export const delivery = [
     Female: ["F1", 1.04],
     Male: ["M2", 1.01],
     pause: 0.18,
-    tone: "Quiet and precise. Let the comparison reveal the surprise.",
+    tone: "Warm and curious. Ask a simple question, pause, then explain the surprise like a friend.",
     sample: "बिक्री तो बढ़ गई। फिर भी मुनाफ़ा कम कैसे हो गया?",
   },
 ];

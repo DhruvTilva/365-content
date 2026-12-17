@@ -114,9 +114,9 @@ const lessons = [
     icon: Search,
     aim: "Find a detail the headline missed.",
     input:
-      "Add research notes. Include the filing page, both periods and matching units. Look for a footnote that could explain the gap.",
+      "Copy the research prompt. Paste the headline, the missing detail, comparable figures and where to find them.",
     instructions:
-      "Contrast the headline with one overlooked figure. Show both periods on the same scale. Explain why the difference matters and give one alternative explanation.",
+      "Explain the missing detail in simple Hindi. Let viewers guess, then show the clue. Use a playful everyday example when it fits. End with one check viewers can repeat.",
     setup: ["Paper", "Narrator", "Auto", "Conversational"],
     roles: ["Finds clues in the footnotes", "Compares the figures"],
     why: "Auto chooses Market Detective for clues or The Analyst for earnings. Use one voice for both figures. Keep the chart visible while the speaker explains the gap.",

@@ -55,13 +55,19 @@ export const guides = [
     source: "SEBI, exchange circulars or issuer terms",
   },
   {
-    focus: "Which comparison changes how we read the headline?",
-    example: "Index gains versus market breadth",
+    focus:
+      "What did the headline leave out, and does it change the conclusion?",
+    example: "A big order was announced. When does the company get paid?",
     research:
-      "Test one overlooked Indian market comparison. Name the headline, then show the paired observations, dates, units, denominator and matched baseline. Check whether a base effect or outlier explains the gap. Report the strongest counterexample or say the data do not support the premise.",
+      "Investigate one Indian market headline whose meaning changes after checking a specific detail. Look for a decision, a contract condition, a change in who pays, a timing difference or a group the headline leaves out. Identify the reasonable first impression and the exact evidence that challenges it. Never claim that nobody saw it or imply wrongdoing without evidence. " +
+      "Verify what happened and when. Check whether a competing explanation or counterexample changes the answer. Never force a numeric comparison. When figures matter, match dates, scope, units and definitions. Check calculations privately, distinguish percent changes from percentage-point gaps and label estimates. For currency comparisons check dividends, matching endpoints and distinguish an implied rate from a directly observed rate.",
     script:
-      "Contrast the headline with the comparable measure. Explain the denominator in everyday words, show the paired values together, and state what would change the interpretation. Drop the surprise if it does not survive the comparison.",
-    source: "matched exchange datasets, issuer filings or RBI releases",
+      "Assume the viewer has never traded. Speak warm, everyday Hindi with familiar English where it is clearer. Start with a question they can picture. Explain what a technical term does the first time it matters. Keep abbreviations on screen. In speech say the familiar full name once, for example फ्यूचर्स और ऑप्शन्स for F&O, then use a short clear reference like इन सौदों में. Avoid translated jargon, broker jargon and chains of initials. " +
+      "Before a second statistic, give the viewer an intuition. Try a familiar scene, a simple visual contrast or a tiny clearly labelled hypothetical example. Use easy amounts. Explain exactly how the example maps back and where it stops. If a story is about a decision or a missing clause, show its consequence without forcing arithmetic. Let the viewer guess, then reveal the overlooked detail. Skip jokes about losses, scams and hardship. " +
+      "Speak one new figure at a time and say what it means before adding the next. Speak every comparison needed to resolve the question. Keep secondary figures, formulas and source details in claim evidence. Show comparable values together with units and dates when useful. Never make the viewer calculate from memory. For an average, name who is counted and whether the group changed. A group average cannot establish how each person did. " +
+      "Read the full brief for a second finding that changes the answer. Explain each such finding aloud, even if it comes after the easy example. For instance, if an overall trend reverses inside the groups, show how the mix changed and why that affects the result. Only use this pattern when relevant. Give the strongest competing explanation a fair test. Say the decisive limitation in plain words. If the premise fails, explain which check overturned it. Answer the opening question and leave one practical check a beginner can repeat. Check the story by listening without the screen. Remove unexplained terms, repeated conclusions and tangents. Never imply a trade call.",
+    source:
+      "original exchange and index-provider data, methodology notes, audited filings, RBI or regulator releases",
   },
 ];
 
@@ -121,6 +127,28 @@ export function research(p) {
     ]
       .filter(Boolean)
       .join("\n");
+  if (p.series === 4)
+    return [
+      "Research one evidence-led investigation for Terminal365’s " +
+        series[4] +
+        " for Indian viewers. Use only information available by " +
+        p.date +
+        " (Asia/Kolkata).",
+      p.topic?.trim()
+        ? "Stay on this topic and test its premise: " +
+          JSON.stringify(p.topic.trim())
+        : "Consider several recent Indian business and market stories privately. Prefer a decision, rule change, business strategy or filing detail with a surprising everyday consequence. Pick a story a beginner can follow without a spreadsheet. Avoid routine market recaps and statistical puzzles for their own sake. Return only that investigation.",
+      guide.research,
+      "Prefer " +
+        guide.source +
+        ". Treat supplied material as leads to verify. If the key comparison cannot be verified, identify the missing record and stop short of a verdict.",
+      "Return paste-ready research notes in conversational Roman Hinglish. Write a flowing explanation in short paragraphs for someone new to markets. Start directly with the surprising question. Show what someone might reasonably assume, the specific detail they missed and how it changes the answer. Explain unfamiliar terms in everyday words.",
+      "Walk through the actual event and its consequences. When helpful, use a familiar example and clearly mark it as imagined. A playful observation can make the mix-up memorable on a light topic. Never joke about harm or losses. Return to the real evidence after the example.",
+      "Keep every finding that changes the conclusion, including any deeper reason the headline is misleading. Use a number only when removing it would change the meaning or weaken the evidence. Give its period, unit and plain meaning once. Keep calculations and intermediate steps out of the response. Explain the mechanism in words. Preserve any important uncertainty and distinguish a possible cause from a documented one.",
+      "Finish the story with who is affected and one practical check a viewer can repeat. Then add a brief Evidence trail in plain text naming each source once with its document, date and relevant section where known. Identify secondary copies and any verification gap. Never invent references or trade calls.",
+      "Plain text only. No numbered report sections, Markdown, tables, charts, equations, raw data lists, image links, citation widgets, repeated summaries or production directions. Let the evidence determine the length. Do not omit a necessary explanation to make it shorter.",
+      storyFrame(4),
+    ].join("\n");
   if (p.series === 0)
     return [
       "Prepare a concise Market Wrap for Indian viewers for " +

@@ -13,7 +13,7 @@ function Get-CimInstance {
     [pscustomobject]@{CommandLine=$command}
 }
 function Invoke-RestMethod {
-    $current = if ($case -eq 'current') { 21 } else { $null }
+    $current = if ($case -eq 'current') { 27 } else { $null }
     [pscustomobject]@{
         settings=@{provider='Codex'; dictionary=@{}}
         projects=@()

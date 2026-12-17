@@ -1,7 +1,7 @@
 # Return 0 to start Studio, 2 to reuse it, or 1 on error.
 $ErrorActionPreference = 'Stop'
 $address = 'http://127.0.0.1:3650'
-$version = 21
+$version = 27
 
 function Get-StudioListener {
     Get-NetTCPConnection -State Listen -LocalPort 3650 -ErrorAction SilentlyContinue |

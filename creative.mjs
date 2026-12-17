@@ -325,7 +325,9 @@ export function prompt(p, memory = [], index, overrun) {
       : "Never repeat the report section by section. If the notes conflict with the topic or date, resolve from primary sources or return a specific needs message.") +
     (wrap
       ? "\nLet the full set of supported stories determine the length. "
-      : "\nLet the story decide its length. A simple answer can be very short. Give a complex mechanism enough room for its essential steps, one concrete example and a clear payoff. Close with the practical takeaway once the viewer understands. ") +
+      : p.series === 4
+        ? "\nLet the investigation set the length. Explain the discovery, worked comparison, challenge and practical verdict as one simple story. There is no target runtime or minimum length. Simplify the language while preserving the full reasoning. After an analogy return to the actual evidence and show how it answers the question. Before finishing, check that a first-time viewer could explain what changed, why, what the evidence cannot prove and what to check next. Add a scene for any missing step. Stop when the explanation is complete. Cut repetition before cutting an essential explanation. "
+        : "\nLet the story decide its length. A simple answer can be very short. Give a complex mechanism enough room for its essential steps, one concrete example and a clear payoff. Close with the practical takeaway once the viewer understands. ") +
     "Never pad, rush, announce a duration or write the automatic branded ending." +
     (p.series === 1
       ? ""
@@ -353,9 +355,13 @@ export function prompt(p, memory = [], index, overrun) {
     (p.audio
       ? ""
       : "\nChoose reading per scene. Use Explain for connected speech, Question for a real doubt, Numbers to slow down a calculation, Reveal for the answer, Aside for a quick playful reaction, or Auto. Keep each line speakable in one breath. Let punctuation carry the rhythm. Follow a dense figure with what it means in everyday language. Spell unfamiliar names phonetically and separate spoken initials with spaces. Read the finished lines aloud mentally. Write the Hindi that someone would actually say to a friend, with a warm, relaxed rhythm. Keep a number and its unit in one breath. Let the screen carry the full equation and say the relationship in words. Keep every material amount, sign, scale and qualifier accurate. Avoid reciting a row of digits, commas after every interjection and repeating the whole calculation in the reply. Use Numbers for a calculation, not every mention of money. In dialogue let one person react to the last detail before asking their next question. Vary short reactions and complete thoughts without artificial filler.") +
-    (wrap
-      ? ""
-      : "\nWhen it helps a light topic click, work in one brief, original everyday comparison or a witty callback to the opening. Let the humour come from the misunderstanding. Skip jokes on losses, distress, fraud or serious news. Avoid canned banter, forced slang and laugh cues.") +
+    (p.series === 4 && !p.audio
+      ? "\nMake the viewer a partner in the investigation. In the opening invitation put the surprising contrast in the same breath as the topic. Ask a question the viewer can answer before showing the clue. Mark the question reading Question. Give the answer promptly with reading Reveal. When another finding changes the picture, connect it through a natural reaction or a new detail on screen. Avoid a string of rhetorical questions, generic suspense and long runs of figures." +
+        " On a light topic, write a brief playful aside that makes the misunderstanding easier to remember. For example, for a delayed payment, ‘बिल ने तो एंट्री मार ली, पैसे अभी रास्ते में हैं!’ Invent a fresh line for this topic. Never reuse the example by default. Use reading Aside and intent Playful for the aside, then explain the actual evidence plainly. If the joke could fit any topic, drop it. For losses, fraud or hardship, use curiosity and empathy instead of jokes." +
+        " Change the picture when the idea changes. Move from a familiar object or example to the actual number, document or comparison. Give the viewer time to see what changed. Bring the opening detail back in the practical takeaway instead of repeating the summary."
+      : wrap
+        ? ""
+        : "\nWhen it helps a light topic click, work in one brief, original everyday comparison or a witty callback to the opening. Let the humour come from the misunderstanding. Skip jokes on losses, distress, fraud or serious news. Avoid canned banter, forced slang and laugh cues.") +
     (p.series === 3 && !p.audio
       ? "\n" +
         storyFrame(3) +

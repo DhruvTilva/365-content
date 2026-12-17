@@ -564,6 +564,7 @@ function Dictionary({ v, set }) {
     [b, B] = state("");
   return (
     <>
+      <p className="muted">What Nobody Noticed has built-in market pronunciations. Add a spelling here to override how Studio reads it. Your entries apply across series.</p>
       {Object.entries(v.dictionary).map(([key, val]) => (
         <button
           key={key}
@@ -1330,7 +1331,9 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
                   ? "Paste the day’s developments. Studio will prioritise material news and skip routine index recaps."
                   : v.series === 1
                     ? "Paste the scene and continuity note. Include any earlier choices the characters need to remember."
-                    : "Paste a short brief or a full report. The writer will pick one angle, check the evidence and keep the caveats that matter."
+                    : v.series === 4
+                      ? "Paste the headline, overlooked detail, figures, calculation and source notes. Include any evidence against the claim."
+                      : "Paste a short brief or a full report. The writer will pick one angle, check the evidence and keep the caveats that matter."
               }
             />
             {words > 0 && (
@@ -1435,7 +1438,9 @@ function Create({ db, v, set, projects, update, action, copy, pending }) {
                 ? "One complete story, timed to the narration. Auto uses illustrated scenes and story voices."
                 : v.audio
                   ? "Your recording sets the timing."
-                  : "Each shot follows the spoken line."}{" "}
+                  : v.series === 4
+                    ? "The explanation sets the length. Five minutes is the maximum, including the ending."
+                    : "Each shot follows the spoken line."}{" "}
               {v.series === 0
                 ? "Includes the Bull sign-off and Terminal365 animation (6.1s)."
                 : "Ends with the Terminal365 animation (2.7s)."}

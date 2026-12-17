@@ -151,3 +151,46 @@ test("Dialogue pickups keep a shorter gap than a deliberate reveal", () => {
     assert(gap("Explain") < gap("Reveal"));
   }
 });
+
+test("What Nobody Noticed speaks F&O in full without changing other series or overrides", () => {
+  const p = { ...defaults, series: 4, castVoices: true };
+  for (const speech of [
+    "F&O",
+    "F & O",
+    "एफ एंड ओ",
+    "एफ़ एंड ओ",
+    "Futures and Options",
+  ]) {
+    const scene = { speech: speech + " में क्या हुआ?", speaker: "Host" };
+    assert.equal(lineFor(p, scene).text, "फ्यूचर्स और ऑप्शन्स में क्या हुआ?");
+    assert.equal(scene.speech, speech + " में क्या हुआ?");
+  }
+  const scene = { speech: "एफ एंड ओ" };
+  assert.equal(
+    lineFor({ ...p, dictionary: { "एफ एंड ओ": "एफ और ओ" } }, scene).text,
+    "एफ और ओ",
+  );
+  for (const series of [0, 1, 2, 3])
+    assert.equal(lineFor({ ...p, series }, scene).text, scene.speech);
+});
+
+test("Analysis recognizes market vocabulary and keeps short labels inside names intact", async () => {
+  const { analysisTerms } = await import("../market-speech.mjs");
+  const p = { ...defaults, series: 4 };
+  const read = (speech, dictionary = {}) =>
+    lineFor({ ...p, dictionary }, { speech }).text;
+  for (const [alias, spoken] of Object.entries(analysisTerms))
+    assert.equal(read(alias), spoken, alias);
+  assert.equal(read("P/E ratio और ईपीएस"), "पी ई रेशियो और प्रति शेयर कमाई");
+  assert.equal(
+    read("Q1 में YoY, फिर QoQ"),
+    "पहली तिमाही में साल दर साल, फिर तिमाही दर तिमाही",
+  );
+  assert.equal(
+    read("OPEN hope pe ABCIPO NSE123"),
+    "OPEN hope pe ABCIPO NSE123",
+  );
+  assert.equal(read("EPS", { EPS: "ई पी एस" }), "ई पी एस");
+  assert.equal(read("f & o और NAV"), "फ्यूचर्स और ऑप्शन्स और नेट एसेट वैल्यू");
+  assert.equal(lineFor({ ...p, series: 3 }, { speech: "EPS" }).text, "ई पी एस");
+});

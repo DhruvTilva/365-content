@@ -22,6 +22,7 @@ const version = createHash("sha256")
   .digest("hex");
 import { pronunciation } from "./pronunciation.mjs";
 export { pronunciation };
+import { analysisTerms } from "./market-speech.mjs";
 function readingFor(s) {
   if (s.reading && s.reading !== "Auto") return s.reading;
   if (/[?？]$/.test(s.speech.trim())) return "Question";
@@ -71,12 +72,11 @@ export function lineFor(p, s) {
       voice !== "inaya"
         ? base * (rates[p.pace] ?? 1)
         : base,
-    text = pronunciation(
-      s.speech,
-      voice === "inaya"
-        ? { बाज़ार: "बाजार", क्लोज़: "क्लोज", ...p.dictionary }
-        : p.dictionary,
-    );
+    text = pronunciation(s.speech, {
+      ...(p.series === 4 && !p.audio ? analysisTerms : {}),
+      ...(voice === "inaya" ? { बाज़ार: "बाजार", क्लोज़: "क्लोज" } : {}),
+      ...p.dictionary,
+    });
   const reading = readingFor(s);
   const beat = actor?.beat ?? delivery[p.series ?? 0].pause;
   const take = modern.includes(voice) ? s.take || 0 : 0;
